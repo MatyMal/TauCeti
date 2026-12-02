@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.BaseChange
 public import TauCeti.AlgebraicGeometry.Cohomology.Pullback
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 import Mathlib.Algebra.FiveLemma
+import Mathlib.LinearAlgebra.TensorProduct.Prod
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.Induction
 
@@ -69,6 +70,10 @@ the flat base change of sections over a quasi-compact quasi-separated open
 * `TauCeti.AlgebraicGeometry.cohomologyBaseChangeLinearEquiv`: the resulting flat base change
   isomorphism, whose underlying linear map is `cohomologyBaseChange`
   (`TauCeti.AlgebraicGeometry.cohomologyBaseChangeLinearEquiv_toLinearMap`);
+* `TauCeti.AlgebraicGeometry.subsingleton_cohomology_pullback_iff_of_isPullback`: for faithfully
+  flat `R → R'`, `Hⁿ(X, M)` vanishes exactly when `Hⁿ(Y, g^* M)` does, and
+  `TauCeti.AlgebraicGeometry.subsingleton_cohomology_unit_iff_of_isPullback`: its specialisation
+  to the structure sheaf;
 * `TauCeti.AlgebraicGeometry.finrank_cohomology_pullback_eq_of_isPullback` and
   `TauCeti.AlgebraicGeometry.finiteDimensional_cohomology_pullback_of_isPullback`: invariance of
   the dimension and finite-dimensionality of `Hⁿ(X, M)` under extension of the base field,
@@ -144,7 +149,7 @@ lemma mayerVietorisSectionsRestrictionLinear_comm_cohomologyPullback
   -- Pullback lands in sections over `g ⁻¹ᵁ ⊤`, which is `⊤` by definition.
   have hx := mayerVietorisSectionsRestrictionLinear_apply ((Scheme.Modules.pullback g).obj M)
     (g ⁻¹ᵁ U) (g ⁻¹ᵁ V) (g.pullbackSections M ⊤ (cohomologyZeroEquiv M x))
-  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
     LinearMap.prodMap_apply, cohomologyZeroLinearEquiv_apply,
     mayerVietorisSectionsRestrictionLinear_apply, h₁_apply,
     g.cohomologyZeroEquiv_cohomologyPullback, hσU, hσV]
@@ -230,7 +235,7 @@ lemma linearEquivTensorCohomologyZeroPullback_toLinearMap [Module.Flat R R'] [Co
   | tmul r' x =>
     rw [show r' ⊗ₜ[R] x = r' • ((1 : R') ⊗ₜ[R] x) by rw [smul_tmul', smul_eq_mul, mul_one],
       LinearMap.map_smul, LinearMap.map_smul, cohomologyBaseChange_tmul, one_smul,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
     refine congrArg (r' • ·) ?_
     exact (cohomologyZeroEquiv _).injective
       ((linearEquivTensorCohomologyZeroPullback_one_tmul H M x).trans
@@ -573,6 +578,28 @@ lemma cohomologyBaseChangeLinearEquiv_tmul [Module.Flat R R'] [CompactSpace X]
     (n : ℕ) (r' : R') (x : Cohomology M n) :
     cohomologyBaseChangeLinearEquiv H M n (r' ⊗ₜ x) = r' • g.cohomologyPullback M n x :=
   (rfl)
+
+include H in
+/-- `Hⁿ(X, M)` vanishes exactly when it vanishes after a faithfully flat base change `R → R'`,
+for instance an extension of the base field, for a quasi-coherent sheaf `M` on a quasi-compact
+quasi-separated scheme over `R`. The vanishing is that of the canonical pullback sheaf `g^* M`. -/
+theorem subsingleton_cohomology_pullback_iff_of_isPullback [Module.FaithfullyFlat R R']
+    [CompactSpace X] [QuasiSeparatedSpace X] (M : X.Modules) [M.IsQuasicoherent] (n : ℕ) :
+    Subsingleton (Cohomology ((Scheme.Modules.pullback g).obj M) n) ↔
+      Subsingleton (Cohomology M n) := by
+  rw [← (cohomologyBaseChangeLinearEquiv H M n).toEquiv.subsingleton_congr,
+    Module.FaithfullyFlat.subsingleton_tensorProduct_iff_right]
+
+include H in
+/-- `Hⁿ(X, 𝒪_X)` vanishes exactly when `Hⁿ(Y, 𝒪_Y)` does, for a faithfully flat base change
+`R → R'`, for instance an extension of the base field, on a quasi-compact quasi-separated scheme
+over `R`. -/
+theorem subsingleton_cohomology_unit_iff_of_isPullback [Module.FaithfullyFlat R R']
+    [CompactSpace X] [QuasiSeparatedSpace X] (n : ℕ) :
+    Subsingleton (Cohomology (SheafOfModules.unit Y.ringCatSheaf) n) ↔
+      Subsingleton (Cohomology (SheafOfModules.unit X.ringCatSheaf) n) :=
+  (cohomologyBaseLinearEquivOfIso R' (pullbackObjUnitIso g) n).toEquiv.subsingleton_congr.symm.trans
+    (subsingleton_cohomology_pullback_iff_of_isPullback H _ n)
 
 end FlatBaseChange
 

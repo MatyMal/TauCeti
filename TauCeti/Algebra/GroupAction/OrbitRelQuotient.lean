@@ -8,12 +8,14 @@ module
 public import Mathlib.Algebra.Group.Action.Sigma
 public import Mathlib.Algebra.Group.Action.Sum
 public import Mathlib.Algebra.Group.Action.TypeTags
+public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.GroupTheory.GroupAction.Transitive
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Algebra.Group.NormalizerQuotient.Basic
 public import TauCeti.Data.Setoid.Basic
+import TauCeti.GroupTheory.Index.Basic
 
 /-!
 # Generic orbit-relation quotient helpers
@@ -35,6 +37,8 @@ This file records small generic additions to Mathlib's `MulAction.orbitRel.Quoti
   representative `Quotient.out` of that orbit.
 * `TauCeti.MulAction.injOn_quotientMk_slice`: if the slice map `(g, s) ↦ g • σ s` is injective
   on `G × U`, then distinct points of `U` lie in distinct orbits.
+* `TauCeti.MulAction.subsingleton_orbitRelQuotient`: a pretransitive action has at most one
+  orbit, so its orbit space is finite.
 * `TauCeti.MulAction.card_orbitRelQuotient_eq_one`: a pretransitive action on a nonempty type
   has exactly one orbit.
 * `TauCeti.MulAction.card_orbitRelQuotient_anti`: if there are finitely many `H`-orbits,
@@ -66,6 +70,8 @@ This file records small generic additions to Mathlib's `MulAction.orbitRel.Quoti
 * `TauCeti.MulAction.orbitRelQuotientCongr` and `TauCeti.AddAction.orbitRelQuotientCongr`: an
   equivalence carrying one action to another along a group isomorphism induces an equivalence of
   orbit spaces.
+* `TauCeti.MulAction.orbitRelQuotientSMulEquiv`: translation by `g` identifies the orbits of a
+  subgroup `H` with those of its conjugate `gHg⁻¹`.
 * `TauCeti.MulAction.orbitRelQuotientLift`: a `G`-invariant map descends to the orbit space,
   uniquely (`TauCeti.MulAction.eq_orbitRelQuotientLift_iff`). A surjection invariant under a
   generating set bounds the number of orbits from below on a finite type
@@ -98,7 +104,14 @@ This file records small generic additions to Mathlib's `MulAction.orbitRel.Quoti
   Mathlib's `equivSubgroupOrbitsQuotientGroup` and its naturality in subgroup inclusions.
 * `MulAction.orbitRel.Quotient.instMulActionQuotientGroup`: for a normal subgroup `H`, the
   quotient group `G ⧸ H` acts on the space of `H`-orbits by translating representatives
-  (`MulAction.orbitRel.Quotient.mk_smul_mk`), and its additive version.
+  (`MulAction.orbitRel.Quotient.mk_smul_mk`), and its additive version;
+  `Subgroup.orbitRelQuotientEquiv` (and `AddSubgroup.orbitRelQuotientEquiv`) identifies the
+  `(G ⧸ N)`-orbits on `N`-orbits with the `G`-orbits, and
+  `Subgroup.stabilizer_quotientGroup_orbitRelQuotient_mk`,
+  `Subgroup.comap_stabilizer_quotientGroup_orbitRelQuotient_mk`, and
+  `Subgroup.card_orbit_quotientGroup_mul_card_orbit_normal` (with their additive versions)
+  compute the stabilizer in `G ⧸ N` of an `N`-orbit, its preimage in `G`, and the orbit-size
+  factorization across `N`.
 * `MulAction.orbitRel.Quotient.instMulActionOfSMulCommClass`: an action commuting with that of
   `K` acts on the space of `K`-orbits by translating representatives
   (`MulAction.orbitRel.Quotient.smul_mk`, `MulAction.orbitRel.Quotient.smul_comp_mk`,
@@ -151,7 +164,7 @@ noncomputable def MulAction.transversalEquivOrbitRelQuotient {s : Set X}
   Equiv.ofBijective (fun x ↦ Quotient.mk'' x.val)
     ⟨fun x y h ↦ (Quotient.exact h).elim fun g (hg : g • (y : X) = x) ↦
       Subtype.ext <| hg.symm.trans <| hfix _ y.property g <| hg ▸ x.property,
-    Quotient.ind' fun x ↦ (hex x).elim fun g hg ↦
+    Quotient.ind fun x ↦ (hex x).elim fun g hg ↦
       ⟨⟨g • x, hg⟩, MulAction.orbitRel.Quotient.quotient_smul_eq⟩⟩
 
 /-- `transversalEquivOrbitRelQuotient` sends a point of `s` to its orbit. -/
@@ -247,6 +260,13 @@ theorem MulAction.injOn_quotientMk_slice {S : Type*} {σ : S → X} {U : Set S}
     (by simpa only [one_smul] using hg)
   exact (Prod.ext_iff.1 h1).2.symm
 
+/-- **A pretransitive action has at most one orbit**: Mathlib's
+`MulAction.pretransitive_iff_subsingleton_quotient` as an instance. In particular the orbit space
+is finite. -/
+instance MulAction.subsingleton_orbitRelQuotient [MulAction.IsPretransitive G X] :
+    Subsingleton (MulAction.orbitRel.Quotient G X) :=
+  (MulAction.pretransitive_iff_subsingleton_quotient G X).1 ‹_›
+
 /-- **A pretransitive action on a nonempty type has one orbit.** This is Mathlib's
 `MulAction.pretransitive_iff_unique_quotient_of_nonempty` in counting form. -/
 @[simp]
@@ -274,7 +294,7 @@ lemma MulAction.orbitRelQuotientMapOfLE_bot_eq (H : Subgroup G) :
       (fun x : X => (Quotient.mk'' x : MulAction.orbitRel.Quotient H X)) ∘
         MulAction.orbitRelQuotientBotEquiv (G := G) (X := X) := by
   ext x
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro x
   rfl
 
@@ -383,7 +403,7 @@ lemma MulAction.equivSubgroupOrbitsQuotientGroup_mapOfLE
         (MulAction.equivSubgroupOrbitsQuotientGroup x₀ H x) =
       MulAction.equivSubgroupOrbitsQuotientGroup x₀ K
         (Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le (G := G) (X := X) hHK) x) := by
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro x'
   obtain ⟨g, hg⟩ := MulAction.exists_smul_eq G x₀ x'
   rw [← hg]
@@ -421,7 +441,7 @@ lemma MulAction.normalizerOrbitRelQuotientMap_apply (H : Subgroup G)
 lemma MulAction.normalizerOrbitRelQuotientMap_one (H : Subgroup G) :
     MulAction.normalizerOrbitRelQuotientMap (X := X) H 1 = id := by
   ext x
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro x
   simp [MulAction.normalizerOrbitRelQuotientMap]
 
@@ -433,7 +453,7 @@ lemma MulAction.normalizerOrbitRelQuotientMap_mul (H : Subgroup G)
       MulAction.normalizerOrbitRelQuotientMap H g ∘
         MulAction.normalizerOrbitRelQuotientMap H k := by
   ext x
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro x
   simp [MulAction.normalizerOrbitRelQuotientMap, mul_smul]
 
@@ -445,12 +465,12 @@ def MulAction.normalizerOrbitRelQuotientEquiv
   invFun := MulAction.normalizerOrbitRelQuotientMap H g⁻¹
   left_inv := by
     intro x
-    refine Quotient.inductionOn' x ?_
+    refine Quotient.inductionOn x ?_
     intro x
     simp [MulAction.normalizerOrbitRelQuotientMap]
   right_inv := by
     intro x
-    refine Quotient.inductionOn' x ?_
+    refine Quotient.inductionOn x ?_
     intro x
     simp [MulAction.normalizerOrbitRelQuotientMap]
 
@@ -479,13 +499,13 @@ def MulAction.normalizerOrbitRelQuotientPermHom (H : Subgroup G) :
   toFun := MulAction.normalizerOrbitRelQuotientEquiv H
   map_one' := by
     ext x
-    refine Quotient.inductionOn' x ?_
+    refine Quotient.inductionOn x ?_
     intro x
     simp [MulAction.normalizerOrbitRelQuotientEquiv, MulAction.normalizerOrbitRelQuotientMap]
   map_mul' := by
     intro g k
     ext x
-    refine Quotient.inductionOn' x ?_
+    refine Quotient.inductionOn x ?_
     intro x
     simp only [MulAction.normalizerOrbitRelQuotientEquiv_apply, Equiv.Perm.coe_mul,
       Function.comp_apply]
@@ -509,7 +529,7 @@ lemma MulAction.normalizerOrbitRelQuotientPermHom_eq_one_of_mem
     (H : Subgroup G) (g : Subgroup.normalizer (H : Set G)) (hg : (g : G) ∈ H) :
     MulAction.normalizerOrbitRelQuotientPermHom (X := X) H g = 1 := by
   ext x
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro x
   rw [MulAction.normalizerOrbitRelQuotientPermHom_apply]
   exact Quotient.sound' ⟨⟨(g : G), hg⟩, rfl⟩
@@ -622,7 +642,7 @@ lemma MulAction.orbitRelQuotientEquivNormalizerQuotientOfNormal_map_smul_eq_mul_
       MulAction.orbitRelQuotientEquivNormalizerQuotientOfNormal H x₀ x * a⁻¹ := by
   let := MulAction.normalizerQuotientOrbitRelQuotientMulAction (X := X) H
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective a
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro x
   obtain ⟨k, hk⟩ := MulAction.exists_smul_eq G x₀ x
   rw [← hk]
@@ -691,7 +711,7 @@ lemma MulAction.normalizerQuotientOrbitRelQuotient_smul_eq_smul_iff
   · intro h
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective a
     obtain ⟨k, rfl⟩ := QuotientGroup.mk_surjective c
-    refine Quotient.inductionOn' x ?_ h
+    refine Quotient.inductionOn x ?_ h
     intro x h
     rw [MulAction.normalizerQuotientOrbitRelQuotient_smul_mk,
       MulAction.normalizerQuotientOrbitRelQuotient_smul_mk] at h
@@ -751,6 +771,47 @@ theorem MulAction.orbitRelQuotientCongr_symm_mk (φ : G ≃* H) (e : X ≃ Y)
 
 end Congr
 
+section SMulEquiv
+
+open scoped Pointwise
+
+/-- **Translation identifies the orbits of conjugate subgroups.** If `K = gHg⁻¹`, translation by
+`g` carries the `H`-orbits bijectively onto the `K`-orbits. The equation is taken as a hypothesis
+so that `K` may be any expression for the conjugate subgroup. -/
+noncomputable def MulAction.orbitRelQuotientSMulEquiv (g : G) {H K : Subgroup G}
+    (hHK : ConjAct.toConjAct g • H = K) :
+    MulAction.orbitRel.Quotient H X ≃ MulAction.orbitRel.Quotient K X :=
+  MulAction.orbitRelQuotientCongr ((Subgroup.equivSMul (ConjAct.toConjAct g) H).trans
+      (MulEquiv.subgroupCongr hHK)) (MulAction.toPerm g) fun h a ↦ by
+    simp [Subgroup.smul_def, ConjAct.smul_def, mul_smul]
+
+/-- `orbitRelQuotientSMulEquiv g hHK` is the orbit-space equivalence `orbitRelQuotientCongr`
+induced by translation by `g`, along the conjugation isomorphism `H ≃* K`. -/
+theorem MulAction.orbitRelQuotientSMulEquiv_eq_orbitRelQuotientCongr (g : G) {H K : Subgroup G}
+    (hHK : ConjAct.toConjAct g • H = K) :
+    MulAction.orbitRelQuotientSMulEquiv (X := X) g hHK =
+      MulAction.orbitRelQuotientCongr ((Subgroup.equivSMul (ConjAct.toConjAct g) H).trans
+        (MulEquiv.subgroupCongr hHK)) (MulAction.toPerm g) fun h a ↦ by
+          simp [Subgroup.smul_def, ConjAct.smul_def, mul_smul] :=
+  (rfl)
+
+/-- `orbitRelQuotientSMulEquiv g hHK` sends the `H`-orbit of `a` to the `K`-orbit of `g • a`. -/
+@[simp]
+theorem MulAction.orbitRelQuotientSMulEquiv_mk (g : G) {H K : Subgroup G}
+    (hHK : ConjAct.toConjAct g • H = K) (a : X) :
+    MulAction.orbitRelQuotientSMulEquiv g hHK (Quotient.mk'' a) = Quotient.mk'' (g • a) :=
+  MulAction.orbitRelQuotientCongr_mk _ _ _ a
+
+/-- The inverse of `orbitRelQuotientSMulEquiv g hHK` sends the `K`-orbit of `a` to the `H`-orbit
+of `g⁻¹ • a`. -/
+@[simp]
+theorem MulAction.orbitRelQuotientSMulEquiv_symm_mk (g : G) {H K : Subgroup G}
+    (hHK : ConjAct.toConjAct g • H = K) (a : X) :
+    (MulAction.orbitRelQuotientSMulEquiv g hHK).symm (Quotient.mk'' a) = Quotient.mk'' (g⁻¹ • a) :=
+  MulAction.orbitRelQuotientCongr_symm_mk _ _ _ a
+
+end SMulEquiv
+
 /-- **Containment of stabilizers in a normal subgroup is an orbit property.** The stabilizers
 along an orbit are conjugate, so one of them lies in a normal subgroup `N` exactly when the other
 does. -/
@@ -778,7 +839,7 @@ def MulAction.orbitRelQuotientSumEquiv :
     (Quotient.map' Sum.inl fun _ _ ⟨g, hg⟩ ↦ ⟨g, congrArg Sum.inl hg⟩)
     (Quotient.map' Sum.inr fun _ _ ⟨g, hg⟩ ↦ ⟨g, congrArg Sum.inr hg⟩)
   left_inv := by rintro ⟨x | y⟩ <;> rfl
-  right_inv := by rintro (q | q) <;> induction q using Quotient.inductionOn' <;> rfl
+  right_inv := by rintro (q | q) <;> induction q using Quotient.inductionOn <;> rfl
 
 /-- `orbitRelQuotientSumEquiv` sends the orbit of `x : X ⊕ Y` to the orbit of its summand: the
 orbit of `Sum.inl a` goes to `Sum.inl` of the orbit of `a`, and that of `Sum.inr b` to `Sum.inr`
@@ -832,7 +893,7 @@ def MulAction.orbitRelQuotientSigmaEquiv :
   left_inv := by rintro ⟨i, y⟩; rfl
   right_inv := by
     rintro ⟨i, q⟩
-    induction q using Quotient.inductionOn'
+    induction q using Quotient.inductionOn
     rfl
 
 /-- The sigma orbit equivalence sends a point to its fibre index and its fibre orbit. -/
@@ -1006,15 +1067,153 @@ theorem mk_smul_mk (g : G) (p : P) :
 @[to_additive /-- The quotient group `G ⧸ H` acts on the space of `H`-orbits. -/]
 instance instMulActionQuotientGroup : MulAction (G ⧸ H) (orbitRel.Quotient H P) where
   one_smul x := by
-    induction x using Quotient.inductionOn' with
+    induction x using Quotient.inductionOn with
     | h p => rw [← QuotientGroup.mk_one, mk_smul_mk, one_smul]
   mul_smul g g' x := by
     induction g using QuotientGroup.induction_on with | H g =>
     induction g' using QuotientGroup.induction_on with | H g' =>
-    induction x using Quotient.inductionOn' with
+    induction x using Quotient.inductionOn with
     | h p => rw [← QuotientGroup.mk_mul, mk_smul_mk, mk_smul_mk, mk_smul_mk, mul_smul]
 
 end MulAction.orbitRel.Quotient
+
+namespace Subgroup
+
+variable {G X : Type*} [Group G] [MulAction G X]
+
+/-- **Orbits of a quotient group on normal-subgroup orbits.** For a normal subgroup `N` of `G`
+acting on `X`, the `(G ⧸ N)`-orbits on the `N`-orbit space identify with the `G`-orbits on `X`. -/
+@[to_additive
+  /-- **Orbits of a quotient group on normal-subgroup orbits.** For a normal additive subgroup `N`
+  of `G` acting on `X`, the `(G ⧸ N)`-orbits on the `N`-orbit space identify with the `G`-orbits on
+  `X`. -/]
+def orbitRelQuotientEquiv (N : Subgroup G) [N.Normal] :
+    MulAction.orbitRel.Quotient (G ⧸ N) (MulAction.orbitRel.Quotient N X) ≃
+      MulAction.orbitRel.Quotient G X where
+  toFun := Quotient.lift
+    (Quotient.lift (fun x ↦ (Quotient.mk'' x : MulAction.orbitRel.Quotient G X))
+      fun _ _ ⟨n, hn⟩ ↦ Quotient.sound' ⟨(n : G), hn⟩)
+    fun ω₁ ω₂ h ↦ by
+      induction ω₁ using Quotient.inductionOn with | h x =>
+      induction ω₂ using Quotient.inductionOn with | h y =>
+      obtain ⟨g, hg⟩ := MulAction.mem_orbit_iff.mp (MulAction.orbitRel_apply.mp h)
+      induction g using QuotientGroup.induction_on with | H g =>
+      rw [MulAction.orbitRel.Quotient.mk_smul_mk] at hg
+      obtain ⟨n, hn⟩ :=
+        MulAction.mem_orbit_iff.mp (MulAction.orbitRel_apply.mp (Quotient.exact' hg))
+      exact Quotient.sound' (MulAction.orbitRel_apply.mpr
+        (MulAction.mem_orbit_iff.mpr ⟨(n : G)⁻¹ * g, by
+          rw [mul_smul, inv_smul_eq_iff, ← Subgroup.smul_def, hn]⟩))
+  invFun := Quotient.lift
+    (fun x ↦ Quotient.mk'' (Quotient.mk'' x : MulAction.orbitRel.Quotient N X))
+    fun _ _ h ↦ by
+      obtain ⟨g, hg⟩ := MulAction.mem_orbit_iff.mp (MulAction.orbitRel_apply.mp h)
+      exact Quotient.sound' (MulAction.orbitRel_apply.mpr (MulAction.mem_orbit_iff.mpr
+        ⟨(g : G ⧸ N), by rw [MulAction.orbitRel.Quotient.mk_smul_mk, hg]⟩))
+  left_inv q := by
+    induction q using Quotient.inductionOn with | h ω =>
+    induction ω using Quotient.inductionOn with | h x =>
+    rfl
+  right_inv q := by
+    induction q using Quotient.inductionOn with | h x =>
+    rfl
+
+/-- `orbitRelQuotientEquiv` sends the `(G ⧸ N)`-orbit of the `N`-orbit of `x` to the `G`-orbit of
+`x`. -/
+@[to_additive (attr := simp)
+  /-- `orbitRelQuotientEquiv` sends the `(G ⧸ N)`-orbit of the `N`-orbit of `x` to the `G`-orbit
+  of `x`. -/]
+theorem orbitRelQuotientEquiv_mk (N : Subgroup G) [N.Normal] (x : X) :
+    orbitRelQuotientEquiv N
+        (Quotient.mk'' (Quotient.mk'' x : MulAction.orbitRel.Quotient N X)) =
+      Quotient.mk'' x :=
+  (rfl)
+
+/-- The inverse of `orbitRelQuotientEquiv` sends the `G`-orbit of `x` to the `(G ⧸ N)`-orbit of
+the `N`-orbit of `x`. -/
+@[to_additive (attr := simp)
+  /-- The inverse of `orbitRelQuotientEquiv` sends the `G`-orbit of `x` to the `(G ⧸ N)`-orbit of
+  the `N`-orbit of `x`. -/]
+theorem orbitRelQuotientEquiv_symm_mk (N : Subgroup G) [N.Normal] (x : X) :
+    (orbitRelQuotientEquiv N).symm (Quotient.mk'' x) =
+      Quotient.mk'' (Quotient.mk'' x : MulAction.orbitRel.Quotient N X) :=
+  (rfl)
+
+section Stabilizer
+
+open MulAction
+
+/-- **Stabilizer of an `N`-orbit in `G ⧸ N`.** An element of `G ⧸ N` stabilizes the `N`-orbit of
+`x` exactly when it is the image of an element of `stabilizer G x`. -/
+@[to_additive
+  /-- **Stabilizer of an `N`-orbit in `G ⧸ N`.** An element of the additive quotient group `G ⧸ N`
+  stabilizes the `N`-orbit of `x` exactly when it is the image of an element of
+  `AddAction.stabilizer G x`. -/]
+theorem stabilizer_quotientGroup_orbitRelQuotient_mk (N : Subgroup G) [N.Normal] (x : X) :
+    stabilizer (G ⧸ N) (_root_.Quotient.mk'' x : orbitRel.Quotient N X) =
+      (stabilizer G x).map (QuotientGroup.mk' N) := by
+  ext q
+  induction q using QuotientGroup.induction_on with | H g =>
+  simp only [mem_stabilizer_iff, orbitRel.Quotient.mk_smul_mk, Subgroup.mem_map,
+    QuotientGroup.mk'_apply]
+  constructor
+  · intro h
+    obtain ⟨n, hn⟩ := mem_orbit_iff.mp (orbitRel_apply.mp (_root_.Quotient.exact' h))
+    refine ⟨(n : G)⁻¹ * g, ?_, ?_⟩
+    · rw [mul_smul, inv_smul_eq_iff, ← Subgroup.smul_def, hn]
+    · rw [QuotientGroup.eq, mul_inv_rev, inv_inv]
+      exact ‹N.Normal›.conj_mem' n n.property g
+  · rintro ⟨s, hs, hsg⟩
+    have hns : s⁻¹ * g ∈ N := QuotientGroup.eq.mp hsg
+    have hgn : g * s⁻¹ ∈ N := ‹N.Normal›.mem_comm hns
+    exact _root_.Quotient.sound' (orbitRel_apply.mpr (mem_orbit_iff.mpr
+      ⟨⟨g * s⁻¹, hgn⟩, by rw [Subgroup.smul_def, mul_smul]; congr 1; rw [inv_smul_eq_iff, hs]⟩))
+
+/-- **Preimage of the stabilizer of an `N`-orbit.** The elements of `G` whose coset stabilizes the
+`N`-orbit of `x` form the join `N ⊔ stabilizer G x`. -/
+@[to_additive
+  /-- **Preimage of the stabilizer of an `N`-orbit.** The elements of `G` whose coset stabilizes
+  the `N`-orbit of `x` form the join `N ⊔ AddAction.stabilizer G x`. -/]
+theorem comap_stabilizer_quotientGroup_orbitRelQuotient_mk (N : Subgroup G) [N.Normal] (x : X) :
+    (stabilizer (G ⧸ N) (_root_.Quotient.mk'' x : orbitRel.Quotient N X)).comap
+        (QuotientGroup.mk' N) =
+      N ⊔ stabilizer G x := by
+  rw [stabilizer_quotientGroup_orbitRelQuotient_mk, Subgroup.comap_map_eq, QuotientGroup.ker_mk',
+    sup_comm]
+
+/-- **Orbit-size factorization across a normal subgroup.** For a normal subgroup `N` of `G`, the
+size of the `(G ⧸ N)`-orbit of the `N`-orbit of `x`, times the size of the `N`-orbit of `x`, equals
+the size of the `G`-orbit of `x`. No finiteness hypothesis is needed. -/
+@[to_additive card_orbit_quotientAddGroup_mul_card_orbit_normal
+  /-- **Orbit-size factorization across a normal additive subgroup.** For a normal additive subgroup
+  `N` of `G`, the size of the `(G ⧸ N)`-orbit of the `N`-orbit of `x`, times the size of the
+  `N`-orbit of `x`, equals the size of the `G`-orbit of `x`. No finiteness hypothesis is needed. -/]
+theorem card_orbit_quotientGroup_mul_card_orbit_normal (N : Subgroup G) [N.Normal] (x : X) :
+    Nat.card (orbit (G ⧸ N) (_root_.Quotient.mk'' x : orbitRel.Quotient N X)) *
+        Nat.card (orbit N x) =
+      Nat.card (orbit G x) := by
+  calc
+    Nat.card (orbit (G ⧸ N) (_root_.Quotient.mk'' x : orbitRel.Quotient N X)) *
+        Nat.card (orbit N x)
+      = (stabilizer (G ⧸ N) (_root_.Quotient.mk'' x : orbitRel.Quotient N X)).index *
+          (stabilizer N x).index := by
+        rw [Nat.card_congr (orbitEquivQuotientStabilizer _ _),
+          Nat.card_congr (orbitEquivQuotientStabilizer _ _),
+          Subgroup.index_eq_card, Subgroup.index_eq_card]
+    _ = (N ⊔ stabilizer G x).index * (stabilizer G x).relIndex N := by
+        rw [← Subgroup.index_comap_of_surjective _ (QuotientGroup.mk'_surjective N),
+          comap_stabilizer_quotientGroup_orbitRelQuotient_mk, ← stabilizer_subgroupOf,
+          Subgroup.relIndex]
+    _ = (stabilizer G x).relIndex (stabilizer G x ⊔ N) * (stabilizer G x ⊔ N).index := by
+        rw [Subgroup.relIndex_sup_of_le_normalizer Subgroup.le_normalizer_of_normal,
+          sup_comm, mul_comm]
+    _ = (stabilizer G x).index := Subgroup.relIndex_mul_index le_sup_left
+    _ = Nat.card (orbit G x) := by
+        rw [Nat.card_congr (orbitEquivQuotientStabilizer G x), Subgroup.index_eq_card]
+
+end Stabilizer
+
+end Subgroup
 
 /-! ### Commuting actions on orbit spaces -/
 

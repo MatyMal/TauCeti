@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.TensorProduct
 public import Mathlib.LinearAlgebra.Charpoly.BaseChange
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
-public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Representation
 import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RingTheory.Flat.Basic
@@ -48,6 +48,23 @@ open scoped TensorProduct
 
 universe uR uA uM uN uP
 
+section CommSemiring
+
+/-- Two quadratic isometries out of `A ⊗[R] M` are equal if they agree on every pure tensor
+`1 ⊗ₜ[R] x`. -/
+theorem QuadraticMap.Isometry.baseChange_ext
+    {R : Type uR} {A : Type uA} {M : Type uM} {N : Type uN} {P : Type uP}
+    [CommSemiring R] [CommSemiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module A N]
+    [AddCommMonoid P] [Module A P]
+    {Q₁ : QuadraticMap A (A ⊗[R] M) P} {Q₂ : QuadraticMap A N P}
+    ⦃f g : Q₁ →qᵢ Q₂⦄ (h : ∀ x : M, f (1 ⊗ₜ[R] x) = g (1 ⊗ₜ[R] x)) : f = g := by
+  refine ext fun y ↦ TensorProduct.inductionOn y (fun a x ↦ ?_) (fun x y hx hy ↦ ?_)
+  · rw [← mul_one a, ← smul_eq_mul, ← TensorProduct.smul_tmul', map_smul, map_smul, h]
+  · simp [hx, hy]
+
+end CommSemiring
+
 section CommRing
 
 variable {R : Type uR} {A : Type uA} [CommRing R] [CommRing A] [Algebra R A]
@@ -69,7 +86,7 @@ def QuadraticMap.Isometry.baseChange (f : Q₁ →qᵢ Q₂) (A : Type uA)
   toLinearMap := f.toLinearMap.baseChange A
   map_app' x := by
     have h : (Q₂.baseChange A).comp (f.toLinearMap.baseChange A) = Q₁.baseChange A := by
-      apply baseChange_ext
+      apply _root_.baseChange_ext
       intro m
       simp
     exact DFunLike.congr_fun h x
@@ -270,7 +287,7 @@ def baseChangeWeightedSumSquares (w : ι → R) :
         QuadraticForm.baseChange A (QuadraticMap.weightedSumSquares R w) := by
     apply baseChange_ext
     intro x
-    simp only [QuadraticMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap,
       TensorProduct.piScalarRight_apply, TensorProduct.piScalarRightHom_tmul,
       baseChange_tmul, mul_one]
     simp [QuadraticMap.weightedSumSquares_apply, Algebra.smul_def]
@@ -515,7 +532,7 @@ theorem QuadraticMap.IsometryEquiv.orthogonalGroupBaseChange_congr
   apply LinearEquiv.toLinearMap_injective
   apply TensorProduct.AlgebraTensorModule.ext
   intro a m
-  simp only [LinearEquiv.coe_coe, orthogonalGroupBaseChange_apply_tmul,
+  simp only [LinearEquiv.coe_toLinearMap, orthogonalGroupBaseChange_apply_tmul,
     QuadraticMap.IsometryEquiv.coe_orthogonalGroupCongr_apply]
   rw [← e.baseChange_symm (A := A)]
   simp only [QuadraticMap.IsometryEquiv.baseChange_tmul,
@@ -610,7 +627,7 @@ theorem QuadraticMap.IsometryEquiv.specialOrthogonalGroupBaseChange_congr
   apply LinearEquiv.toLinearMap_injective
   apply TensorProduct.AlgebraTensorModule.ext
   intro a m
-  simp only [LinearEquiv.coe_coe, specialOrthogonalGroupBaseChange_apply_tmul,
+  simp only [LinearEquiv.coe_toLinearMap, specialOrthogonalGroupBaseChange_apply_tmul,
     QuadraticMap.IsometryEquiv.coe_specialOrthogonalGroupCongr_apply]
   rw [← e.baseChange_symm (A := A)]
   simp only [QuadraticMap.IsometryEquiv.baseChange_tmul,
@@ -720,7 +737,7 @@ def baseChangeBaseChange (Q : QuadraticForm R M) :
           Q.baseChange B := by
         apply baseChange_ext
         intro m
-        simp only [QuadraticMap.comp_apply, LinearEquiv.coe_coe,
+        simp only [QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap,
           TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul,
           baseChange_tmul, mul_one, smul_assoc, one_smul]
       exact DFunLike.congr_fun h x }
@@ -789,7 +806,7 @@ theorem TauCeti.QuadraticMap.orthogonalGroupBaseChange_baseChange (Q : Quadratic
           (g : M ≃ₗ[R] M).toLinearMap.baseChange B y :=
       DFunLike.congr_fun (LinearEquiv.coe_baseChange R B M M (g : M ≃ₗ[R] M)) y
     rw [hB]
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap]
   · exact congrArg (fun f => f x)
       (LinearEquiv.coe_baseChange A B (A ⊗[R] M) (A ⊗[R] M)
         (LinearEquiv.baseChange R A M M (g : M ≃ₗ[R] M)))

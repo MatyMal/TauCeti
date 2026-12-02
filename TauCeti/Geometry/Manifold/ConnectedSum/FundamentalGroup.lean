@@ -64,7 +64,7 @@ private theorem range_neckMap (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedd
     exact ⟨⟨_, rfl⟩, ⟨⟨_, apply_inversion_mem_puncture h₂.injective v.property⟩,
       (inl_eq_inr (v : E) _ _).symm⟩⟩
   · rintro ⟨⟨x, rfl⟩, y, hy⟩
-    obtain ⟨v, hv, hvx, -⟩ := (inl_eq_inr_iff h₁.injective h₂.injective).1 hy.symm
+    obtain ⟨v, hv, hvx, -⟩ := (inl_eq_inr_iff h₁.injective).1 hy.symm
     exact ⟨⟨v, hv⟩, congrArg (inl e₁ e₂) (Subtype.ext hvx)⟩
 
 /-- The overlap of the two punctured summands is simply connected in dimension at least three.
@@ -130,8 +130,8 @@ private theorem puncturedFundamentalGroupEquiv_inl (g : FundamentalGroup (punctu
   -- Fix the range-subtype basepoint before composing the induced maps.
   change FundamentalGroup.map (ContinuousMap.subtypeVal (range (inl e₁ e₂))) _
     (FundamentalGroup.homeomorphMulEquivOfEq _ _ g) = _
-  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply, ← FundamentalGroup.mapOfEq_rfl,
-    FundamentalGroup.mapOfEq_comp]
+  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply, ← FundamentalGroup.mapOfEq_rfl]
+  erw [FundamentalGroup.mapOfEq_comp]
   calc
     _ = FundamentalGroup.mapOfEq ⟨inl e₁ e₂, continuous_inl e₁ e₂⟩ rfl g :=
       FundamentalGroup.mapOfEq_congr (by ext; rfl) _ rfl g
@@ -147,8 +147,8 @@ private theorem puncturedFundamentalGroupEquiv_inr (g : FundamentalGroup (punctu
   -- Fix the range-subtype basepoint before composing the induced maps.
   change FundamentalGroup.map (ContinuousMap.subtypeVal (range (inr e₁ e₂))) _
     (FundamentalGroup.homeomorphMulEquivOfEq _ _ g) = _
-  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply, ← FundamentalGroup.mapOfEq_rfl,
-    FundamentalGroup.mapOfEq_comp]
+  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply, ← FundamentalGroup.mapOfEq_rfl]
+  erw [FundamentalGroup.mapOfEq_comp]
   exact FundamentalGroup.mapOfEq_congr (by ext; rfl) _ _ g
 
 private theorem puncture_map_bijective {X : Type*} [TopologicalSpace X] [T1Space X]

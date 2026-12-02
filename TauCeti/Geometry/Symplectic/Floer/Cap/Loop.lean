@@ -297,7 +297,7 @@ theorem mk_surjective : Function.Surjective (mk ω c : RawCap γ → SphericalCa
 @[elab_as_elim]
 theorem induction_on {motive : SphericalCapClass ω c γ → Prop} (q : SphericalCapClass ω c γ)
     (h : ∀ D, motive (mk ω c D)) : motive q :=
-  Quotient.inductionOn' q h
+  Quotient.inductionOn q h
 
 /-- Two raw caps of a contractible loop have the same cap class exactly when the sphere by which
 they differ has zero area and zero first Chern number. -/
@@ -325,6 +325,14 @@ instance instVSub : VSub (SphericalPeriodGroup ω c) (SphericalCapClass ω c γ)
 theorem mk_vsub_mk (D' D : RawCap γ) :
     mk ω c D' -ᵥ mk ω c D = SphericalPeriodGroup.ofHomotopyGroup ω c x (D' -ᵥ D) :=
   (rfl)
+
+/-- Two cap classes are equal exactly when the class of the period group by which they differ is
+zero. Unlike the torsor lemma `vsub_eq_zero_iff_eq`, this needs no path-connectedness. -/
+protected theorem vsub_eq_zero_iff_eq {q' q : SphericalCapClass ω c γ} : q' -ᵥ q = 0 ↔ q' = q := by
+  induction q' using induction_on with | h D' =>
+  induction q using induction_on with
+  | h D => rw [mk_vsub_mk, mk_eq_mk_iff, PeriodGroup.ext_iff, map_zero, map_zero,
+      SphericalPeriodGroup.area_ofHomotopyGroup, SphericalPeriodGroup.chern_ofHomotopyGroup]
 
 variable {A : Type*} [AddMonoid A]
 

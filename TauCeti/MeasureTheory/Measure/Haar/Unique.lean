@@ -45,6 +45,11 @@ a single set of positive finite measure are equal.
 * `MeasureTheory.Measure.isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure` and
   `MeasureTheory.Measure.isInvInvariant_of_isHaarMeasure_of_isFiniteMeasure`: a finite Haar
   measure is right-invariant and inversion-invariant.
+* `MonoidHom.map_haar_eq_self`: a continuous surjective endomorphism of a locally compact group
+  preserves every finite Haar measure. The additive version is `AddMonoidHom.map_addHaar_eq_self`.
+* `MeasureTheory.Measure.coe_haarScalarFactor_ne_zero`: the scalar factor between two Haar
+  measures is nonzero as a real number. The additive version is
+  `MeasureTheory.Measure.coe_addHaarScalarFactor_ne_zero`.
 
 All of the `MeasureTheory.Measure` results above have additive versions.
 -/
@@ -114,6 +119,16 @@ theorem isInvInvariant_of_isHaarMeasure_of_isFiniteMeasure (μ : Measure G)
   have : μ.IsMulRightInvariant := isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure μ
   exact ⟨isMulLeftInvariant_eq_of_measure_univ_eq _ _ <| by simp [inv_apply]⟩
 
+/-- A continuous surjective endomorphism of a locally compact group preserves every finite Haar
+measure. -/
+@[to_additive /-- A continuous surjective additive endomorphism of a locally compact additive
+group preserves every finite additive Haar measure. -/]
+theorem _root_.MonoidHom.map_haar_eq_self {μ : Measure G} [μ.IsHaarMeasure] [IsFiniteMeasure μ]
+    (f : G →* G) (hf : Continuous f) (hsurj : Function.Surjective f) : μ.map f = μ := by
+  have : (μ.map f).IsHaarMeasure := isHaarMeasure_map_of_isFiniteMeasure μ f hf hsurj
+  refine isMulLeftInvariant_eq_of_measure_univ_eq _ _ ?_
+  rw [map_apply hf.measurable .univ, preimage_univ]
+
 end FiniteHaar
 
 /-- A left-invariant measure on a second-countable locally compact group that is finite on compact
@@ -173,6 +188,14 @@ theorem haar_apply_le_haar_apply_iff {G : Type*} [Group G] [TopologicalSpace G]
     {s t : Set G} : μ s ≤ μ t ↔ ν s ≤ ν t := by
   rw [isMulLeftInvariant_eq_smul μ ν]
   simp [ENNReal.mul_le_mul_iff_right, (haarScalarFactor_pos_of_isHaarMeasure μ ν).ne']
+
+/-- The scalar factor between two Haar measures is nonzero, as a real number. -/
+@[to_additive /-- The scalar factor between two additive Haar measures is nonzero, as a real
+number. -/]
+theorem coe_haarScalarFactor_ne_zero {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [MeasurableSpace G] [BorelSpace G] (μ' μ : Measure G)
+    [IsHaarMeasure μ'] [IsHaarMeasure μ] : (haarScalarFactor μ' μ : ℝ) ≠ 0 :=
+  NNReal.coe_ne_zero.2 (haarScalarFactor_pos_of_isHaarMeasure μ' μ).ne'
 
 end MeasureTheory.Measure
 

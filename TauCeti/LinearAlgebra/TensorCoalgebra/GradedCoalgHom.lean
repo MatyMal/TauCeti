@@ -14,8 +14,8 @@ public import TauCeti.LinearAlgebra.TensorCoalgebra.GradedCoderivation
 Let `M` and `N` carry internal integer gradings `G` and `H`, and give their reduced tensor
 coalgebras `Tᶜ(M)` and `Tᶜ(N)` the total letter degree.  This file combines the ungraded
 correspondence between coalgebra morphisms `Tᶜ(M) ⟶ Tᶜ(N)` and their Taylor components
-(`TauCeti.ReducedTensorWords.coalgHomEquivTaylor`) with the grading, and with graded
-coderivations.
+(`LinearMap.IsConilpotent.coalgHomEquiv` for `Δ = TauCeti.ReducedTensorWords.deconcatenation`)
+with the grading, and with graded coderivations.
 
 First, the Taylor expansion `coalgHom f` of a degree-zero family of components `f` is itself of
 degree zero: each word `f(B₁) ⋯ f(B_k)` produced from a cut of a homogeneous word into blocks has
@@ -544,8 +544,8 @@ theorem IsCoalgHom.isHomogeneous_linearEquiv_symm {G : InternalGrading R M ℤ}
   obtain ⟨z, hz, hUz⟩ := hw''
   have hez : e z = w := by
     have h := congrArg (ReducedTensorWords.map (R := R) e₁.toLinearMap) hUz
-    rwa [hUdef, LinearMap.comp_apply, map_map_symm, map_map_symm, LinearEquiv.coe_coe] at h
-  rw [← hez, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+    rwa [hUdef, LinearMap.comp_apply, map_map_symm, map_map_symm, LinearEquiv.coe_toLinearMap] at h
+  rw [← hez, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   exact hz
 
 end Inverse

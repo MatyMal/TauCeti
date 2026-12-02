@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.Hom
+public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.ContinuousAlternatingMap
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
@@ -70,6 +70,8 @@ model vectors (`TauCeti.contMDiffAt_continuousAlternatingMap_apply`).
 * `TauCeti.RoughForm.hodgeStar_hodgeStar_of_even`,
   `TauCeti.RoughForm.alternatingFormInner_hodgeStar_left`: in an even middle degree the star is
   an involution and is pointwise self-adjoint.
+* `TauCeti.RoughForm.wedge_self_apply_eq_alternatingFormInner_hodgeStar`: `α ∧ α = ⟨α, ⋆α⟩ vol` for
+  a form `α` of even middle degree.
 
 ## References
 
@@ -159,6 +161,20 @@ theorem alternatingFormInner_hodgeStar_left (o : Manifold.Orientation I M (Fin (
   let := o.fact_finrank_tangentSpace x
   rw [hodgeStar_apply, hodgeStar_apply]
   exact (o.orientationAt x).alternatingFormInner_formHodgeStar_left hk _ (α x) (β x)
+
+/-- The wedge square of a middle-degree form of even degree is `α ∧ α = ⟨α, ⋆α⟩ vol`, where `vol`
+is the Riemannian volume form. -/
+theorem wedge_self_apply_eq_alternatingFormInner_hodgeStar
+    (o : Manifold.Orientation I M (Fin (k + k))) (hk : Even k) (α : RoughForm I M ℝ k) (x : M)
+    (v : Fin (k + k) → TangentSpace I x) :
+    α.wedge α x v =
+      alternatingFormInner (TangentSpace I x) k (α x) (hodgeStar o rfl α x) *
+        riemannianVolumeForm o x v := by
+  -- Write the second factor as `⋆(⋆α)` and apply `α ∧ ⋆β = ⟨α, β⟩ vol`.
+  have h := wedge_hodgeStar_apply o rfl α (hodgeStar o rfl α) x v
+  rw [hodgeStar_hodgeStar_of_even o hk] at h
+  rw [wedge_def, wedgeWith_apply', ← ContinuousAlternatingMap.wedge_def, h]
+  simp
 
 /-- Reversing the orientation negates the Hodge star. -/
 @[simp]
@@ -617,7 +633,7 @@ theorem inner_smul_riemannianVolumeForm_eq_wedge_hodgeStar (o : Manifold.Orienta
   funext x
   ext v
   rw [cast_apply, coe_wedge_apply, coe_hodgeStar, RoughForm.wedge_hodgeStar_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    _root_.smul_apply, smul_eq_mul]
   simp only [Function.comp_def, finCongr_apply, Fin.cast_cast, Fin.cast_eq_self]
 
 /-- The top form `⟨α, β⟩ vol` of two smooth forms is smooth. -/
@@ -705,7 +721,7 @@ theorem hodgeStar_wedge_zero_right (o : Manifold.Orientation I M (Fin m))
   let _ := o.fact_finrank_tangentSpace x
   ext v
   rw [wedge_apply_zero_right, coe_hodgeStar, RoughForm.hodgeStar_apply,
-    wedge_zero_right_apply_eq_smul, map_smul, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+    wedge_zero_right_apply_eq_smul, map_smul, _root_.smul_apply, smul_eq_mul,
     mul_comm, coe_hodgeStar, RoughForm.hodgeStar_apply]
 
 end SmoothForm

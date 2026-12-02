@@ -8,8 +8,10 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Trivial
+public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 
 /-!
@@ -37,6 +39,8 @@ subquotient hull of one comodule `W` consists exactly of the comodules with coef
 
 ## Main declarations
 
+* `TauCeti.FGComoduleCat.exists_matrixCoefficient_eq`: every element of a projective coalgebra
+  over a commutative semiring is a coefficient of a finite comodule.
 * `TauCeti.FGComoduleCat.matrixCoefficientSubmodule_le_of_epi`,
   `TauCeti.FGComoduleCat.matrixCoefficientSubmodule_le_of_mono`,
   `TauCeti.FGComoduleCat.matrixCoefficientSubmodule_eq_of_iso`: functoriality of `C(-)`.
@@ -107,14 +111,9 @@ theorem matrixCoefficientSubmodule_biproduct {ι : Type} [Finite ι]
   refine le_antisymm (Comodule.matrixCoefficientSubmodule_le fun φ z ↦ ?_)
     (iSup_le (le_matrixCoefficientSubmodule_biproduct F))
   -- Decompose `z` along the biproduct, then pull `φ` back to each summand.
-  let ev : ((⨁ F) ⟶ (⨁ F)) →+ (⨁ F : FGComoduleCat.{u, v, w} R C) :=
-    { toFun g := g z
-      map_zero' := rfl
-      map_add' _ _ := rfl }
   have hz : z = ∑ j, biproduct.ι F j (biproduct.π F j z) := by
-    have h := congrArg ev (biproduct.total (f := F))
-    rw [map_sum] at h
-    exact h.symm
+    exact (ConcreteCategory.congr_hom (biproduct.total (f := F)) z).symm.trans
+      (FGComoduleCat.sum_apply _ _ z)
   rw [hz, ← Comodule.matrixCoefficientLinear_apply, map_sum]
   refine Submodule.sum_mem _ fun j _ ↦ Submodule.mem_iSup_of_mem j ?_
   rw [Comodule.matrixCoefficientLinear_apply]
@@ -122,6 +121,25 @@ theorem matrixCoefficientSubmodule_biproduct {ι : Type} [Finite ι]
     Comodule.matrixCoefficient_mem_submodule (R := R) (C := C) _ _
 
 end Ring
+
+section Semiring
+
+variable {K : Type u} [CommSemiring K] {B : Type v}
+variable [AddCommMonoid B] [Module K B] [Coalgebra K B] [Module.Projective K B]
+
+/-- Every coalgebra element is a coefficient of a finite comodule: take a finite regular
+subcomodule containing it and pair with the restricted counit. This holds for coalgebras
+that are projective over a commutative semiring, in particular for coalgebras over a field. -/
+theorem exists_matrixCoefficient_eq (b : B) :
+    ∃ (M : FGComoduleCat.{u, v, v} K B) (φ : Module.Dual K M) (m : M),
+      Comodule.matrixCoefficient (C := B) φ m = b := by
+  obtain ⟨D, hD, hb⟩ := Subcomodule.exists_finite_subcomodule_mem (R := K) (C := B) b
+  let : Module.Finite K D := hD
+  refine ⟨of (R := K) (C := B) D,
+    Coalgebra.counit ∘ₗ SMulMemClass.subtype D, ⟨b, hb⟩, ?_⟩
+  exact Comodule.matrixCoefficient_counit_comp_subtype D ⟨b, hb⟩
+
+end Semiring
 
 section Field
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Basic
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 
 /-!
@@ -87,6 +88,20 @@ theorem diagramGraph_adj {i j : B} :
     (diagramGraph A).Adj i j ↔ i ≠ j ∧ A i j ≠ 0 ∧ A j i ≠ 0 := by
   rw [diagramGraph, SimpleGraph.fromRel_adj]
   tauto
+
+namespace SymmetrizableDatum
+
+variable {I : Type*} (A : SymmetrizableDatum I) {α : Type*}
+    (c : (diagramGraph A.cartan).Coloring α)
+
+/-- Two distinct vertices of the same colour have zero Cartan entry. -/
+theorem cartan_apply_eq_zero_of_color_eq {i j : I} (hij : i ≠ j) (hc : c i = c j) :
+    A.cartan i j = 0 := by
+  by_contra h
+  have hji : A.cartan j i ≠ 0 := fun hji ↦ h ((A.zero_comm i j).mpr hji)
+  exact c.valid (diagramGraph_adj.mpr ⟨hij, h, hji⟩) hc
+
+end SymmetrizableDatum
 
 instance [DecidableEq B] (A : Matrix B B ℤ) : DecidableRel (diagramGraph A).Adj :=
   fun _ _ ↦ decidable_of_iff _ diagramGraph_adj.symm
@@ -171,12 +186,13 @@ theorem diagramGraph_A_adj (n : ℕ) (i j : Fin n) :
   rw [DynkinType.cartanMatrix_A, DynkinType.diagramGraph_cartanMatrix_A,
     SimpleGraph.pathGraph_adj]
 
-/-- From rank three on, two nodes of the `Dₙ` diagram are joined exactly when they are consecutive
-on the long arm `0, …, n - 3`, or one is the branch node `n - 3` and the other a leaf. -/
+/-- From rank three on, two nodes of the `Dₙ` diagram, numbered as in `CartanMatrix.D`, are joined
+exactly when they are consecutive on the long arm `2, …, n - 1`, or one is the branch node `2` and
+the other a leaf `0` or `1`. -/
 theorem diagramGraph_D_adj {n : ℕ} (hn : 3 ≤ n) (i j : Fin n) :
     (diagramGraph (DynkinType.D n).cartanMatrix : SimpleGraph (Fin n)).Adj i j ↔
-      (i : ℕ) + 1 = j ∧ (j : ℕ) ≤ n - 3 ∨ (j : ℕ) + 1 = i ∧ (i : ℕ) ≤ n - 3 ∨
-        (i : ℕ) = n - 3 ∧ n - 3 < j ∨ (j : ℕ) = n - 3 ∧ n - 3 < i := by
+      (i : ℕ) + 1 = j ∧ 2 ≤ (i : ℕ) ∨ (j : ℕ) + 1 = i ∧ 2 ≤ (j : ℕ) ∨
+        (i : ℕ) = 2 ∧ (j : ℕ) < 2 ∨ (j : ℕ) = 2 ∧ (i : ℕ) < 2 := by
   rw [DynkinType.cartanMatrix_D, diagramGraph_adj]
   simp only [CartanMatrix.D, Matrix.of_apply, ne_eq, Fin.ext_iff]
   have := i.isLt

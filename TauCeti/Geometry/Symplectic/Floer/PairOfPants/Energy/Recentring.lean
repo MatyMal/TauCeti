@@ -25,7 +25,9 @@ transports it along the diffeomorphism `Φ_c(s, t) = (s + c (1 - μ(|w|)), t)` o
 with slope at most `1/4` (`TauCeti.Floer.exchangeMap`).
 
 * `Φ_c` is the identity near the inputs `0`, `1` and the translation by `c` near the output end
-  (`TauCeti.Floer.exchangeMap_of_norm_le`, `TauCeti.Floer.exchangeMap_of_le_norm`). It keeps
+  (`TauCeti.Floer.exchangeMap_of_norm_le`, `TauCeti.Floer.exchangeMap_of_le_norm`), in
+  particular near every point beyond the height `1` of the output end
+  (`TauCeti.Floer.exchangeMap_eventuallyEq_add_of_one_lt`). It keeps
   the `t` coordinate and, for `c ≥ 0`, moves `s` by an amount between `0` and `c`
   (`TauCeti.Floer.snd_exchangeMap`, `TauCeti.Floer.le_fst_exchangeMap`,
   `TauCeti.Floer.fst_exchangeMap_le`). It is `C²` (`TauCeti.Floer.contDiff_exchangeMap`), and
@@ -33,12 +35,20 @@ with slope at most `1/4` (`TauCeti.Floer.exchangeMap`).
   bijective with nonnegative Jacobian (`TauCeti.Floer.injective_exchangeMap`,
   `TauCeti.Floer.surjective_exchangeMap`, `TauCeti.Floer.det_fderiv_exchangeMap_nonneg`). For
   `0 ≤ c ≤ 1` it maps `S` onto itself
-  (`TauCeti.Floer.image_exchangeMap_thricePuncturedSphereReal`) and the truncation `S_R` onto the
+  (`TauCeti.Floer.image_exchangeMap_thricePuncturedSphereReal`), the truncation `S_R` onto the
   truncation with recentred output end
-  (`TauCeti.Floer.image_exchangeMap_truncation`); it fixes the circles `s = R` of the input ends and
-  translates the circles `s = -R` of the output end by `c`
-  (`TauCeti.Floer.exchangeMap_cylindricalEndLift`,
-  `TauCeti.Floer.exchangeMap_cylindricalEndLift_inf`).
+  (`TauCeti.Floer.image_exchangeMap_truncation`), and the part `‖w‖ > 2` of `S` beyond the height
+  `0` of the output end onto itself
+  (`TauCeti.Floer.mem_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_inf_iff`,
+  `TauCeti.Floer.image_exchangeMap_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_inf`);
+  it fixes the circles `s = R` of the input ends and translates the circles `s = -R` of the
+  output end by `c` (`TauCeti.Floer.exchangeMap_cylindricalEndLift`,
+  `TauCeti.Floer.exchangeMap_cylindricalEndLift_inf`,
+  `TauCeti.Floer.eventually_exchangeMap_endChart`,
+  `TauCeti.Floer.eventually_exchangeMap_endChart_inf`). So when the loops of a map `u` along the
+  circles of the input ends and of the output end recentred at `c` converge, the loops of
+  `u ∘ Φ_c` along the circles of the three ends converge to the same limits
+  (`TauCeti.Floer.tendsto_comp_exchangeMap_endChart`).
 * Let `K₁` and `K₀` be data with `K₁ = K₀` on the disc `|w| ≤ 3`, with `K₁` vanishing on the
   annulus `2 ≤ |w - c| ≤ 10` and `K₀` on the annulus `2 ≤ |w| ≤ 10`, and with `K₁(w + c) = K₀(w)`
   for `|w| ≥ 3/2`. Then the pullback of `K₁` along `Φ_c` is `K₀`
@@ -50,8 +60,10 @@ with slope at most `1/4` (`TauCeti.Floer.exchangeMap`).
   for `K₀` over `s` (`TauCeti.SmoothTwoForm.integral_floerEnergyDensity_image_exchangeMap`,
   `TauCeti.SmoothTwoForm.integral_area_image_exchangeMap`,
   `TauCeti.SmoothTwoForm.integral_hamiltonianCurvature_image_exchangeMap`), and integrability
-  transfers along `Φ_c` (`TauCeti.Floer.integrableOn_of_integrableOn_image_exchangeMap`,
-  `TauCeti.SmoothTwoForm.floerEnergyDensity_comp_exchangeMap`).
+  transfers along `Φ_c` (`TauCeti.Floer.integrableOn_image_exchangeMap_iff`,
+  `TauCeti.Floer.integrableOn_of_integrableOn_image_exchangeMap`,
+  `TauCeti.SmoothTwoForm.floerEnergyDensity_comp_exchangeMap`,
+  `TauCeti.SmoothTwoForm.integrableOn_hamiltonianCurvature_image_exchangeMap`).
 
 The diffeomorphism is not holomorphic, so `u ∘ Φ_c` need not solve a Floer equation; only the
 energy identity, which holds for every map, is transported.
@@ -256,6 +268,11 @@ theorem exchangeMap_eventuallyEq_add (hy : 8 < ‖Complex.equivRealProdCLM.symm 
     (continuous_norm.comp Complex.equivRealProdCLM.symm.continuous)).mem_nhds hy] with y' hy'
   ext <;> simp [exchangeMap, exchangeShift_of_le_norm (le_of_lt hy')]
 
+/-- Beyond the height `1` of the output end, the map `Φ_c` is the translation by `c` nearby. -/
+theorem exchangeMap_eventuallyEq_add_of_one_lt (hy : 1 < (positiveEndCoord inf y).1) :
+    exchangeMap c =ᶠ[𝓝 y] (· + (c, 0)) :=
+  exchangeMap_eventuallyEq_add (eight_lt_norm_of_one_lt_fst_positiveEndCoord_inf hy)
+
 /-- On the disc `|w| ≤ 3` the map `Φ_c` is the identity. -/
 theorem exchangeMap_of_norm_le (hy : ‖Complex.equivRealProdCLM.symm y‖ ≤ 3) :
     exchangeMap c y = y := by
@@ -439,8 +456,8 @@ theorem image_exchangeMap_truncation (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {R : �
         ⟨by linarith, by linarith, by linarith⟩
     · -- Near the output end `Φ_c` is the translation by `c`.
       rw [exchangeMap_of_le_norm h₈.le]
-      have he : Complex.equivRealProdCLM.symm (y + (c, 0)) = w + c := by
-        apply Complex.ext <;> simp [w]
+      have he : Complex.equivRealProdCLM.symm (y + (c, 0)) = w + c :=
+        TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero y c
       have hw₁ := norm_sub_norm_le w 1
       have hw₂ := norm_sub_norm_le (w + c) 1
       have hw₃ := norm_sub_norm_le w (-(c : ℂ))
@@ -450,6 +467,39 @@ theorem image_exchangeMap_truncation (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {R : �
       exact and_congr (iff_of_true (by linarith) (by linarith))
         (and_congr (iff_of_true (by linarith) (by linarith)) Iff.rfl)
   rw [h, Set.image_preimage_eq _ (surjective_exchangeMap (abs_le.2 ⟨by linarith, hc₁⟩))]
+
+/-- A point of `S` lies beyond the height `0` of the output end exactly when `‖w‖ > 2`. -/
+theorem mem_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_inf_iff {z : ℝ × ℝ} :
+    z ∈ thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord inf z).1} ↔
+      2 < ‖Complex.equivRealProdCLM.symm z‖ := by
+  constructor
+  · rintro ⟨hS, hz⟩
+    simpa using (lt_fst_positiveEndCoord_inf_iff (r := 0)
+      (mem_thricePuncturedSphereReal_iff.1 hS).1).1 hz
+  · intro h
+    have h0 : Complex.equivRealProdCLM.symm z ≠ 0 := fun h0 ↦ by
+      rw [h0, norm_zero] at h
+      linarith
+    exact ⟨mem_thricePuncturedSphereReal_of_two_le_norm h.le,
+      (lt_fst_positiveEndCoord_inf_iff (r := 0) h0).2 (by simpa using h)⟩
+
+/-- For `0 ≤ c ≤ 1`, `Φ_c` maps the part of `S` beyond the height `0` of the output end, the
+points with `‖w‖ > 2`, onto itself. -/
+theorem image_exchangeMap_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_inf
+    (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) :
+    exchangeMap c '' (thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord inf z).1}) =
+      thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord inf z).1} := by
+  have h : thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord inf z).1} =
+      exchangeMap c ⁻¹' (thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord inf z).1}) := by
+    ext y
+    rw [mem_preimage, mem_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_inf_iff,
+      mem_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_inf_iff]
+    rcases le_or_gt ‖Complex.equivRealProdCLM.symm y‖ 3 with h₃ | h₃
+    · rw [exchangeMap_of_norm_le h₃]
+    · obtain ⟨h₁, -, -⟩ := norm_exchangeMap_bounds hc₀ hc₁ y
+      exact iff_of_true (by linarith) (by linarith)
+  conv_lhs => rw [h]
+  exact image_preimage_eq _ (surjective_exchangeMap (abs_le.2 ⟨by linarith, hc₁⟩))
 
 /-! ### The boundary loops -/
 
@@ -477,7 +527,55 @@ theorem exchangeMap_cylindricalEndLift_inf (c : ℝ) {R : ℝ} (hR : 1 ≤ R) (t
     rw [mul_one] at h
     linarith [fourteen_le_two_mul_exp_two_pi]
 
+/-- Eventually in the height `R`, `Φ_c` fixes the circles of an input end. -/
+theorem eventually_exchangeMap_endChart (c : ℝ) {q : Puncture} (hq : q ≠ inf) :
+    ∀ᶠ R : ℝ in atTop, ∀ t : ℝ, exchangeMap c (endChart q (q.endSign * R, t)) =
+      Complex.equivRealProdCLM (q.cylindricalEndLift (↑R + ↑t * Complex.I)) := by
+  filter_upwards [eventually_ge_atTop 0] with R hR t
+  rw [endSign_eq_one hq, one_mul, endChart_mk, exchangeMap_cylindricalEndLift c hq hR]
+
+/-- Eventually in the height `R`, `Φ_c` maps the circles of the output end to those of the output
+end recentred at `c`. -/
+theorem eventually_exchangeMap_endChart_inf (c : ℝ) :
+    ∀ᶠ R : ℝ in atTop, ∀ t : ℝ, exchangeMap c (endChart inf (inf.endSign * R, t)) =
+      Complex.equivRealProdCLM (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)) := by
+  filter_upwards [eventually_ge_atTop 1] with R hR t
+  rw [endSign_inf, neg_one_mul, endChart_mk, exchangeMap_cylindricalEndLift_inf c hR]
+
+/-- If the loops of `u` along the circles of the input ends and of the output end recentred at `c`
+converge, then so do the loops of `u ∘ Φ_c` along the circles of the three ends of `S`, to the same
+limits: they are eventually the same loops. -/
+theorem tendsto_comp_exchangeMap_endChart {M : Type*} [TopologicalSpace M]
+    {u : ℝ × ℝ → M} {x : Puncture → ℝ → M}
+    (hx : ∀ q ≠ inf, ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
+      (q.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x q t)))
+    (hxinf : ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
+      (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (x inf t)))
+    (q : Puncture) (t : ℝ) :
+    Tendsto (fun R : ℝ ↦ (u ∘ exchangeMap c) (endChart q (q.endSign * R, t))) atTop
+      (𝓝 (x q t)) := by
+  rcases eq_or_ne q inf with rfl | hq
+  · exact (hxinf t).congr'
+      ((eventually_exchangeMap_endChart_inf c).mono fun R hR ↦ congrArg u (hR t).symm)
+  · exact (hx q hq t).congr'
+      ((eventually_exchangeMap_endChart c hq).mono fun R hR ↦ congrArg u (hR t).symm)
+
 /-! ### Transport of integrals along `Φ_c` -/
+
+/-- A density is integrable over the image of a measurable set under `Φ_c` if and only if the
+density pulled back along `Φ_c` is integrable over the set. -/
+theorem integrableOn_image_exchangeMap_iff (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {s : Set (ℝ × ℝ)}
+    (hs : MeasurableSet s) {g g' : ℝ × ℝ → ℝ}
+    (hg' : ∀ w ∈ s, g' w = (fderiv ℝ (exchangeMap c) w).det * g (exchangeMap c w)) :
+    IntegrableOn g (exchangeMap c '' s) ↔ IntegrableOn g' s := by
+  have hc : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
+  have hd (w : ℝ × ℝ) : DifferentiableAt ℝ (exchangeMap c) w :=
+    (contDiff_exchangeMap c).differentiable two_ne_zero w
+  rw [integrableOn_image_iff_integrableOn_abs_det_fderiv_smul volume hs
+    (fun w _ ↦ (hd w).hasFDerivAt.hasFDerivWithinAt) (injective_exchangeMap hc).injOn g]
+  refine integrableOn_congr_fun (fun w hw ↦ ?_) hs
+  rw [abs_of_nonneg (det_fderiv_exchangeMap_nonneg hc w), smul_eq_mul, hg' w hw]
 
 /-- Integrability over the image of a measurable set under `Φ_c` transfers to the density
 pulled back along `Φ_c`. -/
@@ -485,16 +583,8 @@ theorem integrableOn_of_integrableOn_image_exchangeMap (hc₀ : 0 ≤ c)
     (hc₁ : c ≤ 1) {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) {g g' : ℝ × ℝ → ℝ}
     (hg : IntegrableOn g (exchangeMap c '' s))
     (hg' : ∀ w ∈ s, g' w = (fderiv ℝ (exchangeMap c) w).det * g (exchangeMap c w)) :
-    IntegrableOn g' s := by
-  have hc : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
-  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
-  have hd (w : ℝ × ℝ) : DifferentiableAt ℝ (exchangeMap c) w :=
-    (contDiff_exchangeMap c).differentiable two_ne_zero w
-  refine ((integrableOn_image_iff_integrableOn_abs_det_fderiv_smul volume hs
-    (fun w _ ↦ (hd w).hasFDerivAt.hasFDerivWithinAt) (injective_exchangeMap hc).injOn g).1
-    hg).congr_fun (fun w hw ↦ ?_) hs
-  dsimp only
-  rw [abs_of_nonneg (det_fderiv_exchangeMap_nonneg hc w), smul_eq_mul, hg' w hw]
+    IntegrableOn g' s :=
+  (integrableOn_image_exchangeMap_iff hc₀ hc₁ hs hg').1 hg
 
 section Manifold
 
@@ -649,6 +739,37 @@ theorem integral_hamiltonianCurvature_image_exchangeMap (ω : SmoothTwoForm I M)
     (perturbationPullback_exchangeMap_stdComplexLine hpull).1,
     (perturbationPullback_exchangeMap_stdComplexLine hpull).2]
   simp only [comp_apply]
+
+/-- **Integrability of the curvature transfers along `Φ_c`.** For a datum `K₁` which is `C¹` over
+`S` and whose pullback along `Φ_c` is `K₀`, if the curvature of `K₀` along `u ∘ Φ_c` is integrable
+over a measurable part `s` of `S`, then the curvature of `K₁` along `u` is integrable over the
+image of `s` under `Φ_c`. -/
+theorem integrableOn_hamiltonianCurvature_image_exchangeMap (ω : SmoothTwoForm I M)
+    (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
+      (fun p : ℂ × M ↦ K₁ p.1 p.2) (Complex.equivRealProdCLM.symm z, x))
+    (hpull : ∀ v y x, perturbationPullback (exchangeMap c)
+      (fun z x ↦ K₁ (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K₁ (Complex.equivRealProdCLM.symm z) x Complex.I) v y x =
+        K₀ (Complex.equivRealProdCLM.symm y) x (Complex.equivRealProdCLM.symm v))
+    (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (u : ℝ × ℝ → M) {s : Set (ℝ × ℝ)} (hs : MeasurableSet s)
+    (hsS : s ⊆ thricePuncturedSphereReal)
+    (hint : IntegrableOn (fun z ↦ ω.hamiltonianCurvature
+      (fun z x ↦ K₀ (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K₀ (Complex.equivRealProdCLM.symm z) x Complex.I)
+      z ((u ∘ exchangeMap c) z)) s) :
+    IntegrableOn (fun z ↦ ω.hamiltonianCurvature
+      (fun z x ↦ K₁ (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K₁ (Complex.equivRealProdCLM.symm z) x Complex.I)
+      z (u z)) (exchangeMap c '' s) := by
+  refine (integrableOn_image_exchangeMap_iff hc₀ hc₁ hs fun w hw ↦ ?_).2 hint
+  have hS := (exchangeMap_mem_thricePuncturedSphereReal_iff hc₀ hc₁ w).2 (hsS hw)
+  rw [← (perturbationPullback_exchangeMap_stdComplexLine hpull).1,
+    ← (perturbationPullback_exchangeMap_stdComplexLine hpull).2]
+  exact ω.hamiltonianCurvature_perturbationPullback (contDiff_exchangeMap c).contDiffAt
+    (differentiableAt_domain_of_contMDiffAt (hK _ hS _) one_ne_zero _)
+    (differentiableAt_domain_of_contMDiffAt (hK _ hS _) one_ne_zero _)
+    (mdifferentiableAt_target_of_contMDiffAt (hK _ hS _) one_ne_zero _)
+    (mdifferentiableAt_target_of_contMDiffAt (hK _ hS _) one_ne_zero _)
 
 end SmoothTwoForm
 

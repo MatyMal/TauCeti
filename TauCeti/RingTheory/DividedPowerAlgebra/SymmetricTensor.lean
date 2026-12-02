@@ -31,7 +31,8 @@ goes to `e ⊗ f + f ⊗ e`, with no factor `1/2`.
 
 * `DividedPowerAlgebra.toTensorPower_mem_symmetricTensors`: its values are symmetric tensors.
 * `DividedPowerAlgebra.symmetricTensorMap R M d`: the corestriction
-  `Γ^d_R(M) → TensorPower.symmetricTensors R M d`.
+  `Γ^d_R(M) → TensorPower.symmetricTensors R M d`, natural in `M`
+  (`DividedPowerAlgebra.symmetricTensorMap_comp_mapHomogeneousSubmodule`).
 * `DividedPowerAlgebra.symmetricTensorMap_bijective`: for a free module it is bijective, and
   `DividedPowerAlgebra.symmetricTensorEquiv R M d` is the resulting linear equivalence.
 
@@ -87,7 +88,7 @@ theorem toTensorPower_mem_symmetricTensors (d : ℕ)
     LinearMap.toPolynomialLaw_toFun]
   obtain ⟨n, s, m, rfl⟩ := TensorProduct.exists_sum_tmul_eq y
   rw [TensorPower.diagonalLaw_toFun_sum_tmul, map_sum, Fintype.piFinset_univ]
-  simp only [LinearMap.baseChange_tmul, LinearEquiv.coe_coe, reindex_tprod]
+  simp only [LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap, reindex_tprod]
   -- reindex the words by `σ`
   refine Fintype.sum_equiv (Equiv.arrowCongr σ (Equiv.refl _)) _ _ fun w ↦ ?_
   simp only [Equiv.arrowCongr_apply, Function.comp_apply, Equiv.coe_refl, id_eq]
@@ -104,6 +105,15 @@ def symmetricTensorMap (d : ℕ) :
 theorem coe_symmetricTensorMap_apply (d : ℕ) (x : homogeneousSubmodule (R := R) (M := M) d) :
     (symmetricTensorMap R M d x : ⨂[R]^d M) = toTensorPower d x :=
   (rfl)
+
+/-- The comparison with symmetric tensors is natural: it intertwines the map induced by a linear
+map `f` on homogeneous divided powers with the map `f` induces on symmetric tensors. -/
+theorem symmetricTensorMap_comp_mapHomogeneousSubmodule {N : Type*} [AddCommMonoid N]
+    [Module R N] (d : ℕ) (f : M →ₗ[R] N) :
+    symmetricTensorMap R N d ∘ₗ mapHomogeneousSubmodule f d =
+      TensorPower.mapSymmetricTensors f d ∘ₗ symmetricTensorMap R M d := by
+  ext x
+  simpa using congr($(toTensorPower_comp_mapHomogeneousSubmodule d f) x)
 
 /-! ### Free modules -/
 
@@ -229,7 +239,8 @@ private theorem lapply_repr_toTensorPower_fromTensorPower (w : Fin d → κ) :
       Finsupp.lapply (canonWord w) ∘ₗ
         (Basis.piTensorProduct fun _ : Fin d ↦ b).repr.toLinearMap := by
   refine (Basis.piTensorProduct fun _ : Fin d ↦ b).ext fun v ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Finsupp.lapply_apply, Basis.repr_self,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
+      Basis.repr_self,
     Finsupp.single_apply, eq_canonWord_iff]
   rw [Basis.piTensorProduct_apply, fromTensorPower_tprod]
   by_cases hv : canonWord v = v
@@ -261,7 +272,7 @@ private theorem symmetricTensorMap_bijective_of_basis :
   · rw [coe_symmetricTensorMap_apply]
     refine (Basis.piTensorProduct fun _ : Fin d ↦ b).repr.injective (Finsupp.ext fun w ↦ ?_)
     have h := LinearMap.congr_fun (lapply_repr_toTensorPower_fromTensorPower b w) t
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Finsupp.lapply_apply] at h
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply] at h
     rw [h]
     -- the coordinates of a symmetric tensor are constant on words with the same letters
     obtain ⟨σ, hσ⟩ := Sym.ofFn_eq_ofFn_iff.mp (ofFn_canonWord w).symm

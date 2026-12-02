@@ -46,6 +46,8 @@ differentiable function is closed exactly when the function is locally constant.
 * `TauCeti.mextDerivWithin_ofFunction`, `TauCeti.mextDeriv_ofFunction`,
   `TauCeti.mextDeriv_ofFunction_apply`: the exterior derivative of a function is its manifold
   derivative.
+* `TauCeti.mextDeriv_ofFunction_continuousLinearMap`: on the model space, the exterior
+  derivative of a continuous linear map is the associated constant `1`-form.
 * `TauCeti.mextDeriv_ofFunction_eq_zero_iff`: the `0`-form of a differentiable function is closed
   exactly when the function is locally constant.
 * `TauCeti.mextDeriv_ofFunction_snd_apply`: the differential of the second coordinate of `M × F`
@@ -121,7 +123,7 @@ theorem inChartAt_fun_smul (f : M → ℝ) (φ : RoughForm I M F k) (α : M) (y 
     inChartAt (I := I) (fun x ↦ f x • φ x) α y =
       f ((extChartAt I α).symm y) • φ.inChartAt α y := by
   ext v
-  simp only [inChartAt_apply, ContinuousAlternatingMap.smul_apply]
+  simp only [inChartAt_apply, smul_apply]
 
 /-- At the centre of its own chart, the coordinate expression of a form is its value there. -/
 theorem inChartAt_extChartAt_self [IsManifold I 1 M] (φ : RoughForm I M F k) (x : M) :
@@ -421,7 +423,7 @@ theorem mextDeriv_ofFunction_comp_of_hasDerivAt {f : M → ℝ} {g : ℝ → ℝ
   have hcomp := mvfderiv_comp_apply_of_differentiableAt hg.differentiableAt hf (v 0)
   simp only [Function.comp_def] at hcomp
   simp only [mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
-    ContinuousAlternatingMap.smul_apply, mvfderiv_apply_eq_mfderiv_apply, hcomp,
+    smul_apply, mvfderiv_apply_eq_mfderiv_apply, hcomp,
     hg.hasFDerivAt.fderiv]
   -- The derivative of a real function acts on a real number by multiplication.
   exact (ContinuousLinearMap.toSpanSingleton_apply _ _ _).trans (mul_comm _ _)
@@ -475,6 +477,16 @@ theorem mextDeriv_ofFunction_add {f g : M → F} (hf : MDifferentiable I 𝓘(�
   funext x
   ext v
   simp [mextDeriv_ofFunction, mvfderiv_add (hf x) (hg x)]
+
+/-- Over the model space `𝓘(ℝ, E)`, the exterior derivative of a continuous linear map `L` is the
+constant `1`-form associated with `L`, transported to each tangent fibre. -/
+theorem mextDeriv_ofFunction_continuousLinearMap (L : E →L[ℝ] F) :
+    mextDeriv (RoughForm.ofFunction 𝓘(ℝ, E) L) =
+      fun x ↦ (ContinuousAlternatingMap.ofSubsingleton ℝ E F (0 : Fin 1) L).compContinuousLinearMap
+        (NormedSpace.fromTangentSpace x).toContinuousLinearMap := by
+  funext x
+  ext v
+  simp [mextDeriv_ofFunction, mvfderiv_eq_fderiv, ContinuousLinearMap.fderiv]
 
 /-- On a product `M × F` with a normed space `F`, the exterior derivative of the second coordinate
 reads the second coordinate of a tangent vector. -/

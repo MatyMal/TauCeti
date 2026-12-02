@@ -97,6 +97,7 @@ corestriction on the invariant `σ b` of the fixing subgroup is the product of t
 * `TauCeti.kummerClassMap_injective`: `Kˣ ⧸ (Kˣ)ⁿ` injects into `H¹(G_K, μₙ)`.
 * `TauCeti.kummerMap_surjective`: every class of `H¹(G_K, μₙ)` is a Kummer class.
 * `TauCeti.finite_H1_kummerCoeff`: `H¹(G_K, μₙ)` is finite when `Kˣ ⧸ (Kˣ)ⁿ` is.
+* `TauCeti.nsmul_H1_kummerCoeff_eq_zero`: `n` kills `H¹(G_K, μₙ)`.
 * `TauCeti.finite_H1_of_isPrimitiveRoot_of_natCard_eq`: the same for every cyclic trivial module of
   order `n` over a group isomorphic to `G_K`, when `K` contains the `n`th roots of unity.
 * `TauCeti.explicitCoeff1_kummerCoeffPow_kummerMap`: the power map `μₙ → μₘ` sends the Kummer
@@ -409,6 +410,14 @@ theorem finite_H1_kummerCoeff (hn : IsUnit (n : K)) [Finite (powerClassQuotient 
   Finite.of_equiv _ ((kummerIso K n hn).toEquiv.trans Multiplicative.toAdd)
 
 variable {K n} in
+/-- **`n` kills `H¹(G_K, μₙ)`**, as it kills the coefficients `μₙ`. -/
+theorem nsmul_H1_kummerCoeff_eq_zero (x : H1 (AbsoluteGaloisGroup K) (KummerCoeff K n)) :
+    n • x = 0 :=
+  nsmul_H1_eq_zero (fun c ↦ Additive.toMul.injective <| Subtype.ext <| by
+    rw [toMul_nsmul, SubmonoidClass.coe_pow, toMul_zero, OneMemClass.coe_one]
+    exact (mem_rootsOfUnity _ _).1 c.toMul.property) x
+
+variable {K n} in
 /-- **`H¹` of a cyclic trivial module over a field containing the roots of unity.** Let `K` be a
 field containing a primitive `n`th root of unity and with `Kˣ ⧸ (Kˣ)ⁿ` finite, and `H` a
 topological group isomorphic to `G_K`. Then `H¹(H, M)` is finite for every cyclic discrete
@@ -608,8 +617,7 @@ theorem toMul_kummerCoeffMap (x : KummerCoeff K n) :
 @[simp↓]
 theorem kummerCoeffMap_smul (g : AbsoluteGaloisGroup L) (x : KummerCoeff K n) :
     kummerCoeffMap K n L σ
-        ((absoluteGaloisGroupEquivFixingSubgroup K L σ :
-          AbsoluteGaloisGroup L →ₜ* ↥σ.fieldRange.fixingSubgroup) g • x) =
+        ((absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom g • x) =
       g • kummerCoeffMap K n L σ x :=
   Additive.toMul.injective <| Subtype.ext <| Units.ext <| by
     simp [Subgroup.smul_def, -map_smul]
@@ -635,8 +643,7 @@ def kummerRes :
   AddMonoidHom.toMultiplicative <|
     (explicitMap1 (↥σ.fieldRange.fixingSubgroup) (KummerCoeff K n) (AbsoluteGaloisGroup L)
       (KummerCoeff L n)
-      (absoluteGaloisGroupEquivFixingSubgroup K L σ :
-        AbsoluteGaloisGroup L →ₜ* ↥σ.fieldRange.fixingSubgroup)
+      (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom
       (kummerCoeffMap K n L σ) continuous_of_discreteTopology (kummerCoeffMap_smul K n L σ)).comp
       (explicitRes1 (AbsoluteGaloisGroup K) (KummerCoeff K n) σ.fieldRange.fixingSubgroup)
 
@@ -646,8 +653,7 @@ theorem toAdd_kummerRes (x : Multiplicative (H1 (AbsoluteGaloisGroup K) (KummerC
     (kummerRes K n L σ x).toAdd =
       explicitMap1 (↥σ.fieldRange.fixingSubgroup) (KummerCoeff K n) (AbsoluteGaloisGroup L)
         (KummerCoeff L n)
-        (absoluteGaloisGroupEquivFixingSubgroup K L σ :
-          AbsoluteGaloisGroup L →ₜ* ↥σ.fieldRange.fixingSubgroup)
+        (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom
         (kummerCoeffMap K n L σ) continuous_of_discreteTopology (kummerCoeffMap_smul K n L σ)
         (explicitRes1 (AbsoluteGaloisGroup K) (KummerCoeff K n) σ.fieldRange.fixingSubgroup
           x.toAdd) :=
@@ -751,6 +757,38 @@ theorem kummerCoeffBaseChange_smul (g : AbsoluteGaloisGroup L) (x : KummerCoeff 
   apply Units.ext
   simp [kummerCoeffBaseChange, absoluteGaloisGroupMap_commutes]
 
+variable {n} in
+/-- Base change on Kummer coefficients followed by inclusion into a multiple of the exponent. -/
+def kummerCoeffBaseChangeOfDvd {m : ℕ} (h : m ∣ n) : KummerCoeff K m →+ KummerCoeff L n :=
+  ((Subgroup.inclusion (rootsOfUnity_le_of_dvd h)).toAdditive).comp (kummerCoeffBaseChange m τ)
+
+variable {n} in
+/-- On underlying units, base change to a multiple of the exponent applies the embedding. -/
+@[simp]
+theorem toMul_kummerCoeffBaseChangeOfDvd {m : ℕ} (h : m ∣ n) (x : KummerCoeff K m) :
+    ((kummerCoeffBaseChangeOfDvd τ h x).toMul : (SeparableClosure L)ˣ) =
+      Units.map (τ : SeparableClosure K →* SeparableClosure L) x.toMul :=
+  (rfl)
+
+/-- When the exponents agree, the divisible-exponent map is the fixed-exponent base change. -/
+@[simp]
+theorem kummerCoeffBaseChangeOfDvd_refl :
+    kummerCoeffBaseChangeOfDvd τ (dvd_refl n) = kummerCoeffBaseChange n τ := by
+  refine AddMonoidHom.ext fun x ↦ Additive.toMul.injective (Subtype.ext ?_)
+  rw [toMul_kummerCoeffBaseChangeOfDvd, toMul_kummerCoeffBaseChange]
+
+variable {n} in
+/-- Base change to a multiple of the exponent is equivariant along the induced Galois map. -/
+@[simp]
+theorem kummerCoeffBaseChangeOfDvd_smul {m : ℕ} (h : m ∣ n) (g : AbsoluteGaloisGroup L)
+    (x : KummerCoeff K m) :
+    kummerCoeffBaseChangeOfDvd τ h (absoluteGaloisGroupMap τ g • x) =
+      g • kummerCoeffBaseChangeOfDvd τ h x := by
+  apply Additive.toMul.injective
+  apply Subtype.ext
+  apply Units.ext
+  simp [absoluteGaloisGroupMap_commutes]
+
 /-- Pullback transports the class of a chosen Kummer cocycle to the class of its
 transported root. This statement does not require the exponent to be invertible. -/
 theorem explicitMap1_kummerCocycleClass {a : Kˣ} {α : (SeparableClosure K)ˣ}
@@ -842,8 +880,7 @@ the compatible pair corestriction along `L/K` is assembled from. -/
 @[simp↓]
 theorem kummerCoeffMapSymm_smul (h : ↥σ.fieldRange.fixingSubgroup) (y : KummerCoeff L n) :
     kummerCoeffMapSymm K n L σ
-        (((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm :
-          ↥σ.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup L) h • y) =
+        ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm.toContinuousMonoidHom h • y) =
       h • kummerCoeffMapSymm K n L σ y :=
   Additive.toMul.injective <| Subtype.ext <| Units.ext <| by
     simp [Subgroup.smul_def]
@@ -885,8 +922,7 @@ def kummerCor :
       (isOpen_fixingSubgroup_fieldRange K L σ)).comp
       (explicitMap1 (AbsoluteGaloisGroup L) (KummerCoeff L n) ↥σ.fieldRange.fixingSubgroup
         (KummerCoeff K n)
-        ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm :
-          ↥σ.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup L)
+        (absoluteGaloisGroupEquivFixingSubgroup K L σ).symm.toContinuousMonoidHom
         (kummerCoeffMapSymm K n L σ) continuous_of_discreteTopology
         (kummerCoeffMapSymm_smul K n L σ))
 
@@ -897,8 +933,7 @@ theorem toAdd_kummerCor (y : Multiplicative (H1 (AbsoluteGaloisGroup L) (KummerC
         (isOpen_fixingSubgroup_fieldRange K L σ)
         (explicitMap1 (AbsoluteGaloisGroup L) (KummerCoeff L n) ↥σ.fieldRange.fixingSubgroup
           (KummerCoeff K n)
-          ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm :
-            ↥σ.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup L)
+          (absoluteGaloisGroupEquivFixingSubgroup K L σ).symm.toContinuousMonoidHom
           (kummerCoeffMapSymm K n L σ) continuous_of_discreteTopology
           (kummerCoeffMapSymm_smul K n L σ) y.toAdd) :=
   (rfl)
@@ -917,8 +952,7 @@ theorem kummerCor_kummerMap (hn : IsUnit (n : L)) (b : Lˣ) :
   simp [toAdd_kummerCor, (kummerShortExact L n hn).explicitDelta0_naturality
       ((kummerShortExact K n (isUnit_natCast_of_isUnit_natCast (algebraMap K L) hn)).restrict
         σ.fieldRange.fixingSubgroup)
-      ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm :
-        ↥σ.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup L)
+      (absoluteGaloisGroupEquivFixingSubgroup K L σ).symm.toContinuousMonoidHom
       (kummerCoeffMapSymm K n L σ) (unitsCoeffMapSymm K L σ) (unitsCoeffMapSymm K L σ)
       (kummerCoeffMapSymm_smul K n L σ) (unitsCoeffMapSymm_smul K L σ) (by simp) (by simp)
       (baseUnitsEquivInvariants L (Additive.ofMul b)) (embeddedUnitsInvariants K L σ b)

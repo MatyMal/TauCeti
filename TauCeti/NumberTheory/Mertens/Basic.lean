@@ -16,6 +16,8 @@ import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Prime.Rat
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Trivial
+import TauCeti.NumberTheory.ArithmeticFunction.VonMangoldt
+import TauCeti.NumberTheory.Chebyshev.Mertens.Basic
 import TauCeti.NumberTheory.Chebyshev.PrimeTail
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.SumPrimePow
@@ -59,10 +61,14 @@ bounds when any finite set of primes is removed from the product.
 * `TauCeti.mertensConstant_rat`: `LFunctions.mertensConstant ℚ = meisselMertensConstant`.
 * `TauCeti.meisselMertensConstant_lt_eulerMascheroniConstant`:
   `meisselMertensConstant < Real.eulerMascheroniConstant`.
+* `TauCeti.sum_primesLE_one_div_le_log_log_add_log_two`: for `x ≥ exp 50`,
+  `∑_{p ≤ x} 1 / p ≤ log log x + log 2`, from the explicit form of Mertens's second theorem.
 * `TauCeti.exists_abs_sum_primesLE_inv_sub_log_log_sub_le`: Mertens's second theorem uniformly on
   `x ≥ 2`, `|∑_{p ≤ x} p⁻¹ - log log x - B| ≤ C / log x`.
 * `TauCeti.exists_abs_sum_sdiff_primesLE_inv_sub_log_div_le`: uniform interval estimate
   `|∑_{y < p ≤ x} p⁻¹ - log (log x / log y)| ≤ C / log y` for `2 ≤ y ≤ x`.
+* `TauCeti.exists_sum_sdiff_primesLE_inv_le`: for every `B > 0` the primes in `(z^{1/B}, z]`
+  have reciprocal sum bounded uniformly in `z ≥ 1`.
 * `TauCeti.abs_sum_primesLE_neg_log_one_sub_inv_sub_log_log_sub_le`: uniform logarithmic Euler
   product `|∑_{p ≤ x} -log (1 - p⁻¹) - log log x - γ| ≤ (2 (log 4 + 4) + 2) / log x` for `x ≥ 2`,
   with existential form `TauCeti.exists_abs_sum_primesLE_neg_log_one_sub_inv_sub_log_log_sub_le`.
@@ -229,6 +235,31 @@ theorem exists_abs_sum_primesLE_inv_sub_log_log_sub_le :
       exact add_le_add hsum_le hll_abs
   exact ⟨C, by simpa only [Real.norm_eq_abs] using hC⟩
 
+/-- For real `x ≥ exp 50`, `∑_{p ≤ x} 1 / p ≤ log log x + log 2`, the sum running over the primes
+in `Nat.primesLE ⌊x⌋₊`. -/
+theorem sum_primesLE_one_div_le_log_log_add_log_two {x : ℝ} (hx : Real.exp 50 ≤ x) :
+    ∑ p ∈ Nat.primesLE ⌊x⌋₊, (1 : ℝ) / p ≤ Real.log (Real.log x) + Real.log 2 := by
+  have hx0 : 0 < x := (Real.exp_pos 50).trans_le hx
+  have hlog : 50 ≤ Real.log x := (Real.le_log_iff_exp_le hx0).2 hx
+  have htwo : 2 ≤ x := by
+    have h50 : (2 : ℝ) ≤ Real.exp 50 :=
+      Real.exp_one_gt_two.le.trans (Real.exp_le_exp.mpr (by norm_num))
+    exact h50.trans hx
+  -- Mertens's second theorem with its explicit error, and `B ≤ γ + 1 / 2 - log 2`.
+  have hM := LFunctions.abs_sum_primesLE_one_div_sub_log_log_sub_mertensConstant_le htwo
+  rw [mertensConstant_rat] at hM
+  have hB := meisselMertensConstant_le_add_half_sub_log_two
+  have hγ := Real.eulerMascheroniConstant_lt_two_thirds
+  have hl2 := Real.log_two_gt_d9
+  have hl2' := Real.log_two_lt_d9
+  -- The error term is at most `(4 log 2 + 8) / 50`.
+  have herr : 2 * (Real.log 4 + 4) / Real.log x ≤ (4 * Real.log 2 + 8) / 50 := by
+    rw [Real.log_four_eq]
+    apply div_le_div_of_nonneg_left (by linarith) (by norm_num) hlog |>.trans_eq
+    ring
+  have hupper := (abs_le.1 hM).2
+  linarith
+
 /-- For `x ≥ 1`, the inclusive reciprocal-prime sum `∑_{p ≤ x} p⁻¹` exceeds the strict-cutoff sum
 `∑_{p < x} p⁻¹` by a nonnegative amount bounded by `1 / log x`. -/
 private theorem sum_primesLE_inv_sub_sum_primesBelow_ceil_inv_bounds {x : ℝ} (hx : 1 ≤ x) :
@@ -325,6 +356,42 @@ theorem exists_abs_sum_sdiff_primesLE_inv_sub_log_div_le :
   rw [hsplit, two_mul, add_div]
   exact (abs_sub _ _).trans (add_le_add (hC x hx |>.trans hcx) (hC y hy))
 
+/-- For every `B > 0` the primes in `(z^{1/B}, z]` have bounded reciprocal sum, uniformly in
+`z ≥ 1`. -/
+theorem exists_sum_sdiff_primesLE_inv_le {B : ℝ} (hB : 0 < B) :
+    ∃ K : ℝ, ∀ z : ℝ, 1 ≤ z →
+      ∑ p ∈ Nat.primesLE ⌊z⌋₊ \ Nat.primesLE ⌊Real.exp (Real.log z / B)⌋₊, (p : ℝ)⁻¹ ≤ K := by
+  obtain ⟨C, hC⟩ := exists_abs_sum_sdiff_primesLE_inv_sub_log_div_le
+  have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
+  refine ⟨max (Real.log B + |C| / Real.log 2) ((B * Real.log 2 + (Real.log 4 + 4)) /
+    Real.log 2), fun z hz ↦ ?_⟩
+  set y := Real.exp (Real.log z / B)
+  have hlogy : Real.log y = Real.log z / B := Real.log_exp _
+  rcases le_or_gt z y with hzy | hyz
+  · rw [sdiff_eq_empty_iff_subset.2 (Nat.primesLE_mono (Nat.floor_mono hzy)), sum_empty]
+    exact le_max_of_le_right (by positivity)
+  rcases le_or_gt 2 y with hy | hy
+  · have hly : Real.log 2 ≤ Real.log y := Real.log_le_log two_pos hy
+    have hratio : Real.log z / Real.log y = B := by
+      have hlz : Real.log z ≠ 0 := fun h ↦ by
+        rw [h, zero_div] at hlogy; linarith
+      rw [hlogy]
+      field_simp
+    refine le_max_of_le_left ?_
+    have h := (abs_le.1 (hC y z hy hyz.le)).2
+    rw [hratio] at h
+    have hCy : C / Real.log y ≤ |C| / Real.log 2 :=
+      (div_le_div_of_nonneg_right (le_abs_self C) (hlog2.trans_le hly).le).trans
+        (div_le_div_of_nonneg_left (abs_nonneg C) hlog2 hly)
+    linarith
+  · refine le_max_of_le_right ((sum_le_sum_of_subset_of_nonneg sdiff_subset fun _ _ _ ↦
+      by positivity).trans ((Chebyshev.sum_primesLE_inv_le hz).trans ?_))
+    have hlz : Real.log z ≤ B * Real.log 2 := by
+      have := Real.log_lt_log (Real.exp_pos _) hy
+      rw [hlogy, div_lt_iff₀ hB] at this
+      linarith
+    exact div_le_div_of_nonneg_right (by linarith) hlog2.le
+
 /-! ### Logarithmic Euler product and von Mangoldt form -/
 
 /-- Decomposition of the total prime logarithmic remainder into its cutoff sum up to `x` and its
@@ -418,12 +485,10 @@ theorem isBigO_sum_primesLE_neg_log_one_sub_inv_sub_log_log_sub :
     (fun x : ℝ ↦ (∑ p ∈ Nat.primesLE ⌊x⌋₊, -Real.log (1 - (p : ℝ)⁻¹)) -
         Real.log (Real.log x) - Real.eulerMascheroniConstant)
       =O[atTop] fun x ↦ (Real.log x)⁻¹ := by
-  obtain ⟨C, hC⟩ := exists_abs_sum_primesLE_neg_log_one_sub_inv_sub_log_log_sub_le
-  refine IsBigO.of_bound C ?_
-  filter_upwards [eventually_ge_atTop 2] with x hx
-  have hlog : 0 < Real.log x := Real.log_pos (by linarith)
-  rw [Real.norm_eq_abs, Real.norm_of_nonneg (inv_nonneg.mpr hlog.le), ← div_eq_mul_inv]
-  exact hC x hx
+  refine (LFunctions.isBigO_primeSummatory_neg_log_one_sub_inv_absNorm_sub_log_log_sub ℚ).congr_left
+    fun x ↦ ?_
+  rw [primeSummatory_rat_eq_sum_primesLE (fun n ↦ -Real.log (1 - (n : ℝ)⁻¹)),
+    dedekindZeta_residue_rat, Real.log_one, add_zero]
 
 /-- **Logarithmic Euler-product form of Mertens's theorem, limit form:**
 `∑_{p ≤ x} -log (1 - p⁻¹) - log log x → γ` as `x → ∞`. -/
@@ -435,27 +500,24 @@ theorem tendsto_sum_primesLE_neg_log_one_sub_inv_sub_log_log :
     (Real.tendsto_log_atTop.inv_tendsto_atTop)).add_const Real.eulerMascheroniConstant
   simpa using h
 
+private theorem sum_Icc_two_vonMangoldt_div_mul_log (N : ℕ) :
+    ∑ n ∈ Icc 2 N, Λ n / ((n : ℝ) * Real.log n) =
+      ∑ n ∈ Icc 1 N, Λ n / ((n : ℝ) * Real.log n) := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp
+  · rw [← insert_Icc_add_one_left_eq_Icc (Nat.one_le_iff_ne_zero.mpr hN), sum_insert (by simp)]
+    simp
+
 /-- Exact prime-power regrouping of the weighted von Mangoldt sum:
 `∑_{2 ≤ n ≤ N} Λ(n) / (n log n) = ∑_{p ≤ N} ∑_{1 ≤ k ≤ log_p N} 1 / (k p ^ k)`. -/
 theorem sum_Icc_vonMangoldt_div_mul_log_eq (N : ℕ) :
     ∑ n ∈ Icc 2 N, Λ n / (n * Real.log n) =
       ∑ p ∈ Nat.primesLE N, ∑ k ∈ Icc 1 (p.log N), 1 / ((k : ℝ) * (p : ℝ) ^ k) := by
-  have h12 : ∑ n ∈ Icc 2 N, Λ n / (n * Real.log n) =
-      ∑ n ∈ Icc 1 N, Λ n / (n * Real.log n) := by
-    rcases eq_or_ne N 0 with rfl | hN
-    · simp
-    · rw [← insert_Icc_add_one_left_eq_Icc (Nat.one_le_iff_ne_zero.mpr hN),
-        sum_insert (by simp)]
-      simp
-  rw [h12, Nat.sum_Icc_eq_sum_primesLE_sum_Icc_log
+  rw [sum_Icc_two_vonMangoldt_div_mul_log, Nat.sum_Icc_eq_sum_primesLE_sum_Icc_log
     (fun n hn ↦ by rw [ArithmeticFunction.vonMangoldt_eq_zero_iff.mpr hn, zero_div])]
-  refine sum_congr rfl fun p hp ↦ sum_congr rfl fun k hk ↦ ?_
-  have hp_prime := Nat.prime_of_mem_primesLE hp
-  have hk0 : k ≠ 0 := Nat.one_le_iff_ne_zero.mp (mem_Icc.mp hk).1
-  have hlogp : Real.log p ≠ 0 := (Real.log_pos (mod_cast hp_prime.one_lt)).ne'
-  rw [ArithmeticFunction.vonMangoldt_apply_pow hk0,
-    ArithmeticFunction.vonMangoldt_apply_prime hp_prime, Nat.cast_pow, Real.log_pow]
-  field_simp [hlogp]
+  refine sum_congr rfl fun p hp ↦ sum_congr rfl fun k _ ↦ ?_
+  rw [ArithmeticFunction.vonMangoldt.div_mul_log_prime_pow (Nat.prime_of_mem_primesLE hp)]
+  simp [div_eq_mul_inv, mul_comm]
 
 /-- The weighted von Mangoldt sum never exceeds the logarithmic Euler-product sum up to `x`. -/
 theorem sum_Icc_vonMangoldt_div_mul_log_le_sum_primesLE_neg_log_one_sub_inv (x : ℝ) :
@@ -621,10 +683,10 @@ theorem isBigO_prod_primesLE_one_sub_inv_inv_sub_exp_mul_log :
     (fun x : ℝ ↦ (∏ p ∈ Nat.primesLE ⌊x⌋₊, (1 - (p : ℝ)⁻¹)⁻¹) -
         Real.exp Real.eulerMascheroniConstant * Real.log x)
       =O[atTop] fun _ ↦ (1 : ℝ) := by
-  obtain ⟨C, hC⟩ := exists_abs_prod_primesLE_one_sub_inv_inv_sub_exp_mul_log_le
-  refine IsBigO.of_bound C ?_
-  filter_upwards [eventually_ge_atTop 2] with x hx
-  simpa [Real.norm_eq_abs] using hC x hx
+  refine (LFunctions.isBigO_prod_one_sub_inv_absNorm_sub_mul_log ℚ).congr_left fun x ↦ ?_
+  rw [finprod_ite_le_eq_prod_normLE,
+    prod_primesLE_rat_eq_prod_primesLE (fun n ↦ (1 - (n : ℝ)⁻¹)⁻¹),
+    dedekindZeta_residue_rat, mul_one]
 
 /-- **Mertens's third theorem, asymptotic ratio form.** As `x → ∞`,
 `(∏_{p ≤ x} (1 - p⁻¹)⁻¹) / log x` tends to `e^γ`. -/

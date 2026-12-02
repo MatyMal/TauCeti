@@ -63,7 +63,7 @@ monoidal: the tensor product of two linearized Frobenius modules has Frobenius
 
 public section
 
-open CategoryTheory MonoidalCategory TensorProduct
+open CategoryTheory MonoidalCategory TensorProduct ChangeOfRings
 
 universe u
 
@@ -186,6 +186,13 @@ theorem linearization_hom_tmul (s : S) (m : M.carrier) :
   rw [linearization_hom_eq]
   exact ModuleCat.extendScalarsHomEquivSemilinearMap_symm_apply_tmul σ M.frobenius s m
 
+/-- The inverse of the linearization sends `F m` to `1 ⊗ m`. -/
+@[simp]
+theorem linearization_inv_frobenius (m : M.carrier) :
+    M.linearization.inv.hom (M.frobenius m) = (1 : S) ⊗ₜ[S,σ] m := by
+  rw [frobenius_apply]
+  exact M.linearization.hom_inv_id_apply _
+
 /-- The image of the Frobenius spans the module: the linearization is surjective. -/
 theorem span_range_frobenius : Submodule.span S (Set.range M.frobenius) = ⊤ := by
   set N := Submodule.span S (Set.range M.frobenius)
@@ -248,6 +255,14 @@ noncomputable def isoMkOfFrobenius {M N : FrobeniusModuleCat σ} (e : M.carrier 
 
 @[simp] theorem isoMkOfFrobenius_inv_hom_f {M N : FrobeniusModuleCat σ}
     (e : M.carrier ≅ N.carrier) (h) : (isoMkOfFrobenius e h).inv.hom.f = e.inv := (rfl)
+
+/-- A square of isomorphisms built by `isoMkOfFrobenius` commutes as soon as the square of
+underlying module maps does. -/
+theorem isoMkOfFrobenius_hom_naturality {M M' N N' : FrobeniusModuleCat σ}
+    (e : M.carrier ≅ N.carrier) (he) (e' : M'.carrier ≅ N'.carrier) (he') (φ : M ⟶ M')
+    (ψ : N ⟶ N') (hsq : φ.hom.f ≫ e'.hom = e.hom ≫ ψ.hom.f) :
+    φ ≫ (isoMkOfFrobenius e' he').hom = (isoMkOfFrobenius e he).hom ≫ ψ :=
+  hom_ext <| by simp only [comp_hom_f, isoMkOfFrobenius_hom_hom_f, hsq]
 
 end Frobenius
 
@@ -448,6 +463,12 @@ theorem tensor_frobenius_tmul (M N : FrobeniusModuleCat σ) (m : M.carrier) (n :
   exact (frobenius_apply (M ⊗ N) (m ⊗ₜ n)).trans
     (congrArg (M.linearization.hom ⊗ₘ N.linearization.hom)
       (ModuleCat.extendScalars_δ_tmul σ M.carrier N.carrier m n))
+
+/-- The Frobenius of a tensor product is the semilinear tensor product `F ⊗ F` of the Frobenii. -/
+theorem tensor_frobenius (M N : FrobeniusModuleCat σ) :
+    (M ⊗ N).frobenius = TensorProduct.map M.frobenius N.frobenius :=
+  TensorProduct.ext' fun m n ↦
+    (tensor_frobenius_tmul M N m n).trans (TensorProduct.map_tmul _ _ _ _).symm
 
 /-- The Frobenius of the unit linearized Frobenius module `S` is `σ`. -/
 @[simp]

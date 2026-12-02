@@ -16,11 +16,17 @@ import Mathlib.Tactic.NoncommRing
 An element of a ring commuting with `u` also commutes with `1 - a • u`, for any scalar `a` acting
 compatibly with the multiplication. For an operator `u`, `1 - a • u` is the operator whose
 generalised kernel at a zero `a` of the Fredholm determinant of `u` carries the Riesz projector.
+Likewise an element commuting with `u` commutes with `1 - u ^ n`; in particular `u` commutes with
+`1 - u ^ n`, the operator whose kernel consists of the points of period `n` of `u`.
 
 Each member of a pairwise commuting finite family commutes with the family's sum, so it preserves
 the eigenvalue equations of that sum.
 
-The product of two elements which anticommute with `b` commutes with `b`.
+The product of two elements which anticommute with `b` commutes with `b`. If `F * F = 1`, the
+commutator `F * X - X * F` anticommutes with `F`; an element `γ` anticommuting with `F` turns the
+anticommutator `F * X + X * F` into minus the commutator of `F` with `γ * X`; and if `η`
+anticommutes with `F`, the anticommutator of `X * η` with `F` is `(F * X - X * F) * η`. These are
+the algebraic steps behind the commutator identities of the conditional trace of a Fredholm module.
 
 Powers of an element against an inhomogeneous recurrence: in a semiring, not necessarily
 commutative, let `C` commute with `u` and let `Wₖ` satisfy `C W₀ = d₀` and
@@ -34,9 +40,13 @@ normalised to `C ^ h`.
 A square-zero differential commutes with any element `e` satisfying a homotopy identity
 `d * h + h * d = 1 - e`.
 
+Ring elements `r` and `s` with `r + s = 1` commute, since `s = 1 - r`.
+
 ## Main results
 
+* `TauCeti.commute_of_add_eq_one`: elements `r` and `s` with `r + s = 1` commute.
 * `Commute.one_sub_smul_left`, `Commute.one_sub_smul_right`: commutation with `1 - a • u`.
+* `Commute.one_sub_pow_left`, `Commute.one_sub_pow_right`: commutation with `1 - u ^ n`.
 * `Commute.pow_succ_mul_eq_pow_mul_of_mul_eq`: `C ^ (h + 1) W_h = C ^ h d_h` when `C` commutes
   with `u` and `Wₖ` satisfies the inhomogeneous recurrence `C W₀ = d₀`, `C Wₖ₊₁ = dₖ₊₁ + u Wₖ`
   for `k < h`, with `dⱼ = 0` for `j < h`.
@@ -44,6 +54,12 @@ A square-zero differential commutes with any element `e` satisfying a homotopy i
   homotopy projector.
 * `TauCeti.commute_mul_of_mul_eq_neg_mul`: a product of two elements anticommuting with `b`
   commutes with `b`.
+* `TauCeti.mul_mul_sub_mul_eq_neg_of_mul_self_eq_one`: if `F * F = 1`, the commutator
+  `F * X - X * F` anticommutes with `F`.
+* `TauCeti.mul_mul_add_mul_eq_neg_of_mul_eq_neg_mul`: if `γ` anticommutes with `F`, then
+  `γ * (F * X + X * F) = -(F * (γ * X) - γ * X * F)`.
+* `TauCeti.mul_mul_add_mul_mul_eq_of_mul_eq_neg_mul`: if `η` anticommutes with `F`, then
+  `F * (X * η) + X * η * F = (F * X - X * F) * η`.
 * `Finset.sum_smul_smul_eq_smul_smul`: if the sum of a pairwise commuting family scales `x` by
   `μ`, it scales `p a • x` by `μ` for each member `p a`. The vector `p a • x` may be zero.
 -/
@@ -65,6 +81,20 @@ theorem one_sub_smul_right (h : Commute x u) (a : R) : Commute x (1 - a • u) :
   (h.symm.one_sub_smul_left a).symm
 
 end OneSubSmul
+
+section OneSubPow
+
+variable {A : Type*} [Ring A] {u x : A}
+
+/-- An element commuting with `u` commutes with `1 - u ^ n`, on the left. -/
+theorem one_sub_pow_left (h : Commute u x) (n : ℕ) : Commute (1 - u ^ n) x :=
+  (Commute.one_left x).sub_left (h.pow_left n)
+
+/-- An element commuting with `u` commutes with `1 - u ^ n`, on the right. -/
+theorem one_sub_pow_right (h : Commute x u) (n : ℕ) : Commute x (1 - u ^ n) :=
+  (h.symm.one_sub_pow_left n).symm
+
+end OneSubPow
 
 /-- Let `C` commute with `u`, and let `Wₖ` satisfy `C W₀ = d₀` and `C Wₖ₊₁ = dₖ₊₁ + u Wₖ` for
 `k < h`. If `dⱼ = 0` for `j < h`, then `C ^ (h + 1) W_h = C ^ h d_h`. -/
@@ -89,6 +119,12 @@ end Commute
 
 namespace TauCeti
 
+/-- Elements `r` and `s` with `r + s = 1` commute, since `s = 1 - r`. -/
+theorem commute_of_add_eq_one {α : Type*} [NonAssocRing α] {r s : α} (h : r + s = 1) :
+    Commute r s := by
+  rw [eq_sub_of_add_eq' h]
+  exact (Commute.one_right _).sub_right (Commute.refl _)
+
 /-- A square-zero differential commutes with an element satisfying its contracting homotopy
 identity. Thus contraction constructions can derive this compatibility rather than requiring
 it separately from callers. No idempotence assumption on that element is needed. -/
@@ -104,6 +140,30 @@ theorem commute_of_sq_zero_of_homotopy {A : Type*} [Ring A] {d h e : A}
 theorem commute_mul_of_mul_eq_neg_mul {A : Type*} [Semigroup A] [HasDistribNeg A] {a w b : A}
     (ha : a * b = -(b * a)) (hw : w * b = -(b * w)) : Commute (a * w) b := by
   rw [commute_iff_eq, mul_assoc, hw, mul_neg, ← mul_assoc, ha, neg_mul, neg_neg, mul_assoc]
+
+/-- If `F * F = 1`, the commutator `F * X - X * F` anticommutes with `F`. -/
+theorem mul_mul_sub_mul_eq_neg_of_mul_self_eq_one {A : Type*} [Ring A] {F : A} (hF : F * F = 1)
+    (X : A) : F * (F * X - X * F) = -((F * X - X * F) * F) := by
+  have h : F * (F * X - X * F) + (F * X - X * F) * F = F * F * X - X * (F * F) := by
+    noncomm_ring
+  rw [eq_neg_iff_add_eq_zero, h, hF, one_mul, mul_one, sub_self]
+
+/-- If `γ` anticommutes with `F`, then `γ (F X + X F)` is minus the commutator of `F` with
+`γ X`. -/
+theorem mul_mul_add_mul_eq_neg_of_mul_eq_neg_mul {A : Type*} [Ring A] {F γ : A}
+    (hγ : γ * F = -(F * γ)) (X : A) :
+    γ * (F * X + X * F) = -(F * (γ * X) - γ * X * F) := by
+  calc γ * (F * X + X * F) = γ * F * X + γ * X * F := by noncomm_ring
+    _ = -(F * γ) * X + γ * X * F := by rw [hγ]
+    _ = _ := by noncomm_ring
+
+/-- If `η` anticommutes with `F`, the anticommutator of `X η` with `F` is `(F X - X F) η`. -/
+theorem mul_mul_add_mul_mul_eq_of_mul_eq_neg_mul {A : Type*} [Ring A] {F η : A}
+    (hη : F * η = -(η * F)) (X : A) :
+    F * (X * η) + X * η * F = (F * X - X * F) * η := by
+  have h : η * F = -(F * η) := by rw [hη, neg_neg]
+  calc F * (X * η) + X * η * F = F * X * η + X * (η * F) := by noncomm_ring
+    _ = _ := by rw [h]; noncomm_ring
 
 end TauCeti
 

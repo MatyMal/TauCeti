@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
-import Mathlib.Data.Set.Finite.Lattice
 
 /-!
 # Connectedness and connected components
@@ -17,6 +16,7 @@ vertices of a diagram by `Fin n` so that every nonzero vertex has a neighbour wi
 number is what makes connectedness of the Dynkin diagrams, finite and affine alike, a short check.
 
 Graphs with the same reachability relation have canonically equivalent connected components.
+The equivalence does not change the vertex set of a component.
 Every vertex of a connected component with at least two vertices has a neighbour inside it.
 Deleting any vertex leaves each connected component not containing it as a single component.
 
@@ -30,8 +30,8 @@ Deleting any vertex leaves each connected component not containing it as a singl
   every vertex is adjacent to another vertex of the component.
 * `SimpleGraph.ConnectedComponent.natCard_fiber_map_induce_compl_singleton_eq_one`: deleting a
   vertex leaves each other connected component intact.
-* `SimpleGraph.Preconnected.finite_of_finite_edgeSet`: a preconnected simple graph with finitely
-  many edges has a finite vertex type.
+* `SimpleGraph.connected_iff_forall_transGen_adj`: on at least two vertices, a graph is connected
+  exactly when every vertex reaches every vertex, itself included, by a nonempty chain of edges.
 -/
 
 public section
@@ -59,6 +59,22 @@ def connectedComponentEquivOfReachableEq {V : Type*} (G : SimpleGraph V)
     {H : SimpleGraph V} (h : G.Reachable = H.Reachable) (v : V) :
     (G.connectedComponentEquivOfReachableEq h).symm (H.connectedComponentMk v) =
       G.connectedComponentMk v := (rfl)
+
+/-- The equivalence of connected components between graphs with equal reachability does not change
+the vertex set of a component. -/
+@[simp] theorem supp_connectedComponentEquivOfReachableEq {V : Type*} (G : SimpleGraph V)
+    {H : SimpleGraph V} (h : G.Reachable = H.Reachable) (C : G.ConnectedComponent) :
+    (G.connectedComponentEquivOfReachableEq h C).supp = C.supp := by
+  ext v
+  rw [ConnectedComponent.mem_supp_iff, ConnectedComponent.mem_supp_iff,
+    ← connectedComponentEquivOfReachableEq_mk G h, Equiv.apply_eq_iff_eq]
+
+/-- The inverse equivalence of connected components between graphs with equal reachability does not
+change the vertex set of a component. -/
+@[simp] theorem supp_connectedComponentEquivOfReachableEq_symm {V : Type*} (G : SimpleGraph V)
+    {H : SimpleGraph V} (h : G.Reachable = H.Reachable) (D : H.ConnectedComponent) :
+    ((G.connectedComponentEquivOfReachableEq h).symm D).supp = D.supp := by
+  rw [← supp_connectedComponentEquivOfReachableEq G h, Equiv.apply_symm_apply]
 
 /-- **No vertex of a nontrivial connected component is isolated in it.** In a connected component
 with at least two vertices, every vertex is adjacent to another vertex of the component. -/
@@ -136,22 +152,18 @@ theorem connected_of_exists_adj_lt (v₀ : V) (h : ∀ v ≠ v₀, ∃ w < v, G.
 
 end
 
-/-- Every preconnected simple graph with finitely many edges has a finite vertex type: either `V` is
-a subsingleton, or every vertex is incident to at least one edge of `G`. -/
-theorem Preconnected.finite_of_finite_edgeSet {V : Type*} {G : SimpleGraph V} [Finite G.edgeSet]
-    (hG : G.Preconnected) : Finite V := by
-  by_cases hsub : Subsingleton V
-  · exact Finite.of_subsingleton
-  · rw [not_subsingleton_iff_nontrivial] at hsub
-    have hf : (⋃ e : G.edgeSet, {x : V | x ∈ (e : Sym2 V)}).Finite :=
-      Set.finite_iUnion fun e ↦ Sym2.ind
-        (fun u v ↦ ((Set.finite_singleton v).insert u).subset fun _ ↦ Sym2.mem_iff.mp) e.val
-    refine Set.finite_univ_iff.mp (hf.subset fun x _ ↦ ?_)
-    obtain ⟨y, hyx⟩ := exists_ne x
-    obtain ⟨p⟩ := hG x y
-    cases p with
-    | nil => exact (hyx rfl).elim
-    | @cons _ z _ hadj _ =>
-      exact Set.mem_iUnion.mpr ⟨⟨s(x, z), G.mem_edgeSet.mpr hadj⟩, Sym2.mem_mk_left x z⟩
+/-- **Connectedness through nonempty chains of edges.** On a vertex type with at least two
+elements, a graph is connected exactly when every vertex reaches every vertex, itself included,
+by a nonempty chain of edges. In a connected graph a vertex reaches itself through any neighbour,
+which exists because there is a second vertex. -/
+theorem connected_iff_forall_transGen_adj {V : Type*} [Nontrivial V] {G : SimpleGraph V} :
+    G.Connected ↔ ∀ u v, Relation.TransGen G.Adj u v := by
+  refine ⟨fun h u v ↦ ?_, fun h ↦ (connected_iff G).2
+    ⟨fun u v ↦ (reachable_iff_reflTransGen u v).2 (h u v).to_reflTransGen, inferInstance⟩⟩
+  rcases Relation.reflTransGen_iff_eq_or_transGen.1
+    ((reachable_iff_reflTransGen u v).1 (h.preconnected u v)) with rfl | huv
+  · obtain ⟨w, hvw⟩ := h.preconnected.exists_adj_of_nontrivial v
+    exact .head hvw (.single hvw.symm)
+  · exact huv
 
 end SimpleGraph

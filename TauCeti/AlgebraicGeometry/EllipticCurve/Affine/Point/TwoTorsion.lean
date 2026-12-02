@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Formula.TwoTorsion
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.ShortWeierstrass
 
 /-!
 # Translation by a point of order two, and the `x`-coordinate of a double
@@ -22,7 +23,9 @@ An affine point `(x, y)` has order two exactly when `ψ₂(x, y) = 0`, and the p
 characteristic.
 
 * Translation by `T` inverts `x - e` up to `c_T`: for an affine point `P = (x, y)` with `x ≠ e`,
-  `(x(P + T) - e)(x - e) = c_T`, and `ψ₂(P + T)(x - e) = -ψ₂(P)(x(P + T) - e)`.
+  `(x(P + T) - e)(x - e) = c_T`. For every affine point `P = (x, y)`,
+  `(y(P + T) - t)(x - e) = -(y - t + a₁(x - e))(x(P + T) - e)` and
+  `ψ₂(P + T)(x - e) = -ψ₂(P)(x(P + T) - e)`.
 * The `x`-coordinate of a double is `e` plus a square: for `P = (x, y)` with `ψ₂(x, y) ≠ 0`,
   `(x(2P) - e) ψ₂(x, y)² = ((x - e)² - c_T)²`.
 
@@ -39,6 +42,8 @@ of multiplication by `2` (Silverman X.1.4).
 * `WeierstrassCurve.Affine.Point.eq_zero_or_eq_or_exists_of_add_self_eq_zero`: a point `S` with
   `2S = O` is `O`, `T`, or a point of order two over another root.
 * `WeierstrassCurve.Affine.Point.xCoord_add_sub_mul_sub`: `(x(P + T) - e)(x - e) = c_T`.
+* `WeierstrassCurve.Affine.Point.yCoord_add_sub_mul_sub`:
+  `(y(P + T) - t)(x - e) = -(y - t + a₁(x - e))(x(P + T) - e)`.
 * `WeierstrassCurve.Affine.Point.evalEval_polynomialY_add_mul_sub`:
   `ψ₂(P + T)(x - e) = -ψ₂(P)(x(P + T) - e)`.
 * `WeierstrassCurve.Affine.Point.xCoord_add_self_sub_mul_sq`:
@@ -47,9 +52,15 @@ of multiplication by `2` (Silverman X.1.4).
   `((x - e)² - c_T) / ψ₂` of `x(2P) - e` is fixed by translation by `O` and `T`, and changes sign
   under translation by the other two points of order two.
 * `WeierstrassCurve.Affine.Point.two_ne_zero_of_two_lt_card`: more than two points of order
-  dividing two force `2 ≠ 0` (for an elliptic curve).
+  dividing two force `2 ≠ 0` (for an elliptic curve), and
+  `WeierstrassCurve.Affine.Point.two_ne_zero_of_two_lt_card_ker_nsmul_two` is the same for the
+  kernel of multiplication by `2`.
 * `WeierstrassCurve.Affine.Point.xCoord_add_sub`: when `(x - e)² = c_T`, translation by a point
   of order two sends `x - e` to `±(x - e)`, with the same signs.
+* `WeierstrassCurve.torsionBy_two_shortCurve_ne_bot_iff`: away from characteristic `2`, the
+  curve `y² = x³ + Ax + B` has a point of order two exactly when `x³ + Ax + B` has a root, and
+  `WeierstrassCurve.exists_root_of_torsionBy_two_shortCurve_ne_bot` is the forward direction,
+  which needs no nonsingularity.
 
 ## References
 
@@ -106,6 +117,24 @@ theorem Point.xCoord_add_sub_mul_sub (hT : W.Nonsingular e t) (hψ : W.polynomia
   apply mul_left_cancel₀ (sub_ne_zero.2 hx)
   simp only [addX]
   linear_combination h₁ - h₂ + (ℓ * (x - e) + (y - t) + W.a₁ * (x - e)) * key - (y - t) * hψ
+
+/-- **The `y`-coordinate of a translate by a point of order two**: if `T = (e, t)` has
+`ψ₂(e, t) = 0` and `P = (x, y)` is any affine point, then
+`(y(P + T) - t)(x - e) = -(y - t + a₁(x - e))(x(P + T) - e)`. -/
+theorem Point.yCoord_add_sub_mul_sub (hT : W.Nonsingular e t) (hψ : W.polynomialY.evalEval e t = 0)
+    (h : W.Nonsingular x y) :
+    ((some x y h + some e t hT).yCoord - t) * (x - e) =
+      -(y - t + W.a₁ * (x - e)) * ((some x y h + some e t hT).xCoord - e) := by
+  by_cases hx : x = e
+  · subst hx
+    obtain rfl := Y_eq_of_evalEval_polynomialY_eq_zero hT.1 hψ h.1
+    simp
+  have key : (y - t) / (x - e) * (x - e) = y - t := div_mul_cancel₀ _ (sub_ne_zero.2 hx)
+  rw [evalEval_polynomialY] at hψ
+  rw [add_of_X_ne hx, xCoord_some, yCoord_some, slope_of_X_ne hx]
+  set ℓ := (y - t) / (x - e)
+  simp only [addY, addX, negAddY, negY]
+  linear_combination (x - (ℓ ^ 2 + W.a₁ * ℓ - W.a₂ - x - e)) * key - (x - e) * hψ
 
 /-- **`ψ₂` under translation by a point of order two**: if `T = (e, t)` has `ψ₂(e, t) = 0` and
 `P = (x, y)` is any affine point, then `ψ₂(P + T)(x - e) = -ψ₂(P)(x(P + T) - e)`. -/
@@ -276,4 +305,55 @@ theorem Point.two_ne_zero_of_two_lt_card [W.IsElliptic] {S : Finset W.Point}
   have := Finset.pred_card_le_card_erase (s := S) (a := 0)
   omega
 
+/-- More than two points killed by `2` force `2 ≠ 0` (for an elliptic curve). -/
+theorem Point.two_ne_zero_of_two_lt_card_ker_nsmul_two [W.IsElliptic]
+    (hcard : 2 < Nat.card (nsmulAddMonoidHom (α := W.Point) 2).ker) : (2 : F) ≠ 0 := by
+  set k := (nsmulAddMonoidHom (α := W.Point) 2).ker
+  have : Finite k := Nat.finite_of_card_ne_zero (by lia)
+  let _ := Fintype.ofFinite k
+  refine two_ne_zero_of_two_lt_card (S := (Finset.univ : Finset k).map (.subtype (· ∈ k)))
+    (fun _ hT ↦ ?_) (by rwa [Finset.card_map, Finset.card_univ, ← Nat.card_eq_fintype_card])
+  obtain ⟨⟨T, hT⟩, -, rfl⟩ := Finset.mem_map.mp hT
+  exact neg_eq_of_add_eq_zero_right (by simpa [k, two_nsmul] using hT)
+
 end WeierstrassCurve.Affine
+
+namespace WeierstrassCurve
+
+variable {F : Type*} [Field F] [DecidableEq F] [NeZero (2 : F)] {A B : F}
+
+/-- **A point of order two on `y² = x³ + Ax + B` lies over a root of `x³ + Ax + B`**, in
+characteristic different from `2`: if `E[2]` is nontrivial then the cubic has a root. No
+nonsingularity of the curve is needed; the converse, `torsionBy_two_shortCurve_ne_bot_iff`, needs
+it, since a root at the singular point of a singular cubic gives no point. -/
+theorem exists_root_of_torsionBy_two_shortCurve_ne_bot
+    (h : AddSubgroup.torsionBy (shortCurve A B).toAffine.Point 2 ≠ ⊥) :
+    ∃ x : F, x ^ 3 + A * x + B = 0 := by
+  obtain ⟨⟨P, hP⟩, hP0⟩ := AddSubgroup.ne_bot_iff_exists_ne_zero.mp h
+  rw [Submodule.mem_toAddSubgroup, Submodule.mem_torsionBy_iff, two_zsmul] at hP
+  rcases P with _ | ⟨x, y, hxy⟩
+  · exact absurd rfl hP0
+  refine ⟨x, ?_⟩
+  have hx := Affine.Point.isRoot_twoTorsionPolynomial_of_add_self hxy hP
+  rw [Polynomial.IsRoot.def, eval_toPoly_twoTorsionPolynomial_shortCurve] at hx
+  have h4 : (4 : F) ≠ 0 := by
+    simpa [show (4 : F) = 2 * 2 by norm_num] using NeZero.ne (2 : F)
+  exact (mul_eq_zero.mp hx).resolve_left h4
+
+/-- **The curve `y² = x³ + Ax + B` has a point of order two exactly when `x³ + Ax + B` has a
+root**, for an elliptic curve in characteristic different from `2`: `E[2] ≠ 0` if and only if
+the cubic has a root in the base field. -/
+theorem torsionBy_two_shortCurve_ne_bot_iff [(shortCurve A B).IsElliptic] :
+    AddSubgroup.torsionBy (shortCurve A B).toAffine.Point 2 ≠ ⊥ ↔
+      ∃ x : F, x ^ 3 + A * x + B = 0 := by
+  refine ⟨exists_root_of_torsionBy_two_shortCurve_ne_bot, fun ⟨x, hx⟩ ↦ ?_⟩
+  have hroot : (shortCurve A B).twoTorsionPolynomial.toPoly.IsRoot x := by
+    rw [Polynomial.IsRoot.def, eval_toPoly_twoTorsionPolynomial_shortCurve, hx, mul_zero]
+  obtain ⟨y, hxy, hP⟩ := (Affine.Point.isRoot_twoTorsionPolynomial_iff inferInstance
+    (shortCurve A B).isUnit_Δ.ne_zero x).mp hroot
+  refine AddSubgroup.ne_bot_iff_exists_ne_zero.mpr ⟨⟨_, ?_⟩, fun h0 ↦
+    Affine.Point.some_ne_zero hxy (congrArg Subtype.val h0)⟩
+  rw [Submodule.mem_toAddSubgroup, Submodule.mem_torsionBy_iff, two_zsmul]
+  exact hP
+
+end WeierstrassCurve

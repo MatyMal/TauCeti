@@ -115,13 +115,13 @@ private lemma diskToDiskBoundary_eq_diskBoundaryNorthPole_iff {z : TopCat.disk.{
 /-! ### The collapse map on the interior of the disk -/
 
 /-- The interior of the disk, the preimage of the complement of the north pole. -/
-private abbrev diskInterior : Set (TopCat.disk.{w} (n + 1)) :=
+private abbrev diskCollapseInterior : Set (TopCat.disk.{w} (n + 1)) :=
   diskToDiskBoundary.{w} n ⁻¹' {diskBoundaryNorthPole.{w} (n + 1)}ᶜ
 
 /-- The collapse map is a bijection from the interior of the disk onto the complement of the
 north pole. -/
 private lemma bijOn_diskToDiskBoundary :
-    BijOn (diskToDiskBoundary.{w} n) (diskInterior.{w} n)
+    BijOn (diskToDiskBoundary.{w} n) (diskCollapseInterior.{w} n)
       {diskBoundaryNorthPole.{w} (n + 1)}ᶜ := by
   refine ⟨fun _ hz ↦ hz, fun z hz w _ h ↦ ?_, fun y hy ↦ ?_⟩
   · rw [diskBoundary_ext_iff, diskToDiskBoundary_apply_down, diskToDiskBoundary_apply_down,
@@ -138,7 +138,7 @@ private lemma bijOn_diskToDiskBoundary :
 
 /-- On the interior of the disk the collapse map is an open embedding. -/
 private lemma isOpenEmbedding_diskToDiskBoundary_domRestrict :
-    IsOpenEmbedding ((diskInterior.{w} n).domRestrict (diskToDiskBoundary.{w} n)) := by
+    IsOpenEmbedding ((diskCollapseInterior.{w} n).domRestrict (diskToDiskBoundary.{w} n)) := by
   refine ⟨IsEmbedding.subtypeVal.comp (g := Subtype.val)
       (f := ({diskBoundaryNorthPole.{w} (n + 1)}ᶜ :
         Set (TopCat.diskBoundary.{w} (n + 2))).restrictPreimage (diskToDiskBoundary.{w} n))
@@ -357,7 +357,8 @@ instance isIso_hurewicz_sphereGenLoop :
     IsIso (GenLoop.hurewicz R (sphereGenLoop (n + 1))) := by
   let e : TopCat.diskBoundary.{0} (n + 2) ≃ₜ sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1 :=
     Homeomorph.ulift
-  let f : C(TopCat.diskBoundary.{0} (n + 2), sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1) := e
+  let f : C(TopCat.diskBoundary.{0} (n + 2), sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1) :=
+    e.toContinuousMap
   have hN : f (diskBoundaryNorthPole.{0} (n + 1)) = sphereNorthPole (n + 1) :=
     diskBoundaryNorthPole_down.{0} (n + 1)
   have hloop : GenLoop.map f hN (diskBoundaryGenLoop.{0} (n + 1)) = sphereGenLoop (n + 1) := by
@@ -415,7 +416,7 @@ Hurewicz class of the image under `e` of the tautological loop. -/
 theorem zmultiples_hurewiczIntHom_map_sphereGenLoop {X : Type} [TopologicalSpace X]
     (e : sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1 ≃ₜ X) :
     AddSubgroup.zmultiples (HomotopyGroup.hurewiczIntHom X (e (sphereNorthPole (n + 1))) n
-      (Additive.ofMul (HomotopyGroup.map (e : C(_, X)) rfl
+      (Additive.ofMul (HomotopyGroup.map e.toContinuousMap rfl
         (⟦sphereGenLoop (n + 1)⟧ : HomotopyGroup (Fin (n + 1)) _ _)))) = ⊤ := by
   -- By naturality, the class is the image of the generator of `Hₙ₊₁(Sⁿ⁺¹; ℤ)` under `e`.
   refine (congrArg AddSubgroup.zmultiples (HomotopyGroup.hurewiczIntHom_map _ rfl _)).trans <|

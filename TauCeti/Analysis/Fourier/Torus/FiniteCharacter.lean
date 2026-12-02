@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Fourier.AddCircleMulti
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import TauCeti.Topology.Algebra.Module.Matrix
 import TauCeti.Analysis.Fourier.Monomial
-import TauCeti.Analysis.Fourier.Torus.Decay
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 
 /-!
 # Finite characters on the unit torus
@@ -140,7 +140,7 @@ change-of-basis matrix `b'.toMatrix b`. -/
 theorem torusEval_eq_comp_smulVecHom (b : Basis d ℤ X) (b' : Basis d' ℤ X)
     (f : AddMonoidAlgebra R X) :
     b'.torusEval f = (b.torusEval f).comp
-      ((b'.toMatrix b).transpose.smulVecHom UnitAddCircle :
+      (ContinuousMap.ofClass ((b'.toMatrix b).transpose.smulVecHom UnitAddCircle) :
         C(UnitAddTorus d', UnitAddTorus d)) := by
   induction f using AddMonoidAlgebra.induction_linear with
   | zero => simp

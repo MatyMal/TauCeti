@@ -5,7 +5,9 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.GroupTheory.Coset.Basic
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.Index
@@ -24,6 +26,11 @@ unfolding. This file records them:
   element `⟦g⟧.out⁻¹ * g` of `s`, with the projections `groupEquivQuotientProdSubgroup_apply_fst`
   and `groupEquivQuotientProdSubgroup_apply_snd_coe`.
 
+For an injective homomorphism `p : M →* N`, `MonoidHom.quotientRangeProdEquiv` inverts this
+decomposition for `p.range`, followed by inversion: the pair of a left coset `q` and `m : M` is the
+element `p m * q.out⁻¹` (`MonoidHom.quotientRangeProdEquiv_apply`, and
+`MonoidHom.bijective_mul_out_inv` for the same map on a sigma type).
+
 The additive versions are generated for `AddSubgroup.addGroupEquivQuotientProdAddSubgroup`.
 
 The file also records how the chosen representatives behave along a tower of subgroups, along an
@@ -33,16 +40,35 @@ isomorphism of groups, and under translation:
   representatives of `G ⧸ H` and of `H ⧸ K.subgroupOf H` form a transversal of `K` in `G`;
 * `Subgroup.mk_mulEquiv_out_bijective`: an isomorphism `e : G ≃* G'` carrying `H` onto `H'` carries
   the chosen representatives of `G ⧸ H` to a transversal of `H'` in `G'`;
+* `QuotientGroup.apply_out_mk`: a function invariant under right multiplication by `H` takes the
+  same value at `g` and at the chosen representative of `g H` (and
+  `QuotientGroup.apply_out_mk_rightRel` is the analogue for right cosets `H g`), and
+  `QuotientGroup.finite_support_comp_inv_mul`: a left translate of such a function supported on
+  finitely many cosets is again supported on finitely many cosets;
+  `QuotientGroup.sum_ite_out_inv_mul_mem`: a function vanishing off finitely many cosets is the sum
+  of its restrictions to them.
 * `QuotientGroup.mk_out_smul` and `QuotientGroup.mk_mul_out_smul`: the representative of a
-  translated coset `g • q` lies in the coset of `g * q.out`.
+  translated coset `g • q` lies in the coset of `g * q.out`, and `QuotientGroup.inv_smul_of_mk_eq`
+  and `QuotientGroup.out_inv_smul`: the inverse of a representative of `q`, for instance
+  `q.out⁻¹`, translates `q` to the base point; `QuotientGroup.smul_mk_one_eq_mk`: the orbit map
+  of the base point is the projection `G → G ⧸ H`.
 * `QuotientGroup.outCocycle`: the element `(g • q).out⁻¹ * g * q.out` of `H` relating the two, with
   the cocycle identity `QuotientGroup.outCocycle_mul`.
+* `QuotientGroup.sectionOffset`: for any section `s` of `G → G ⧸ H`, the element `(s (g H))⁻¹ * g`
+  of `H`, which is right `H`-equivariant (`QuotientGroup.sectionOffset_mul`).
 * `QuotientGroup.iUnion_out_smul_eq` and `QuotientGroup.pairwise_disjoint_out_smul`: for an
   action on a type `α` and `V : Set α` mapped onto itself by `H`, the translates `q.out • V`
   cover `⋃ g, g • V`, and they are pairwise disjoint when every `g ∉ H` moves `V` off itself.
+  In particular, for `K ≤ H`, `QuotientGroup.iUnion_out_smul_subgroupOf_eq` and
+  `QuotientGroup.pairwise_disjoint_out_smul_subgroupOf` cut `H` into the disjoint left cosets
+  `q.out • K`, `q : H ⧸ K.subgroupOf H`.
 * `QuotientGroup.quotientRightRelEquivQuotientLeftRel_mk` and
   `QuotientGroup.quotientRightRelEquivQuotientLeftRel_symm_mk`: the right-to-left-coset
-  equivalence sends the right coset of `x` to the left coset of `x⁻¹`, and back.
+  equivalence sends the right coset of `x` to the left coset of `x⁻¹`, and back;
+  `QuotientGroup.mk_inv_out_quotientRightRelEquivQuotientLeftRel_symm`: the inverse of the chosen
+  representative of the right coset matching `q` lies in `q`; and
+  `QuotientGroup.quotientRightRelEquivQuotientLeftRel_symm_smul`: translating `q` by `g⁻¹` moves
+  the matching right coset to that of the representative times `g`.
 
 All of these have additive versions. The tower-coordinate reconstruction rules retain the inverse
 laws after the coordinate maps themselves have been evaluated on quotients. Finally,
@@ -51,11 +77,20 @@ element `m` of an additive commutative monoid on which `G` acts, fixed by `H`, t
 `q.out • m` over the cosets of `K` is `[H : K]` times the sum over the cosets of `H`.
 `Subgroup.finite_image_mk_of_inv_mul_mem` passes finiteness of the image of a set in `G ⧸ K` to
 `G ⧸ L` when congruence modulo `K` on the set implies congruence modulo `L`.
-`Subgroup.card_fiber_quotientMapOfLE` counts every fibre of `G / H → G / K` as `[K : H]`.
+`Subgroup.quotientMapOfLE_surjective` says that `G / H → G / K` is onto,
+`Subgroup.card_fiber_quotientMapOfLE` counts every fibre of `G / H → G / K` as `[K : H]`, and
+`Subgroup.sum_comp_quotientMapOfLE` sums a function on `G / K` along that map.
 `Subgroup.index_eq_of_equiv`, `Subgroup.ne_zero_of_equiv`, and `Subgroup.finiteIndex_of_equiv`
-read the index, nonemptiness of `Fin n`, and `FiniteIndex` off a coset bijection, and
-`Subgroup.quotientEquivFin` constructs a coset bijection `G ⧸ H ≃ Fin n` from `H.index = n` when
-`n ≠ 0`.
+read the index, nonemptiness of `Fin n`, and `FiniteIndex` off a coset bijection;
+`Subgroup.finiteIndex_of_surjective` and `Subgroup.index_le_of_surjective` deduce `FiniteIndex`
+and an index bound from a surjection from a finite type; `Subgroup.quotientEquivFin` constructs
+a coset bijection `G ⧸ H ≃ Fin n` from `H.index = n` when `n ≠ 0`; and
+`Subgroup.sum_twisted_eq_card_nsmul` reindexes a sum of `g ↦ f ((σ g)⁻¹ * g)` over the right
+cosets of a subgroup fixed pointwise by `σ`. For coset representatives,
+`QuotientGroup.eq_of_out_inv_mul_out_mem`, `QuotientGroup.exists_out_inv_mul_mem`, and
+`QuotientGroup.apply_eq_apply_of_inv_mul_mem` (all with additive versions) record coset equality
+in `U ⧸ K.subgroupOf U`, membership in `U * K`, and equality of values of a right-`K`-invariant
+function on a left coset of `K`.
 -/
 
 public section
@@ -107,6 +142,35 @@ theorem groupEquivQuotientProdSubgroup_apply_snd_coe (g : α) :
     ((groupEquivQuotientProdSubgroup (s := s) g).2 : α) = (g : α ⧸ s).out⁻¹ * g := by
   rw [groupEquivQuotientProdSubgroup_apply]
 
+/-- **Inverses of coset representatives are a transversal of the image.** For an injective
+`p : M →* N`, every element of `N` is uniquely `p m * q.out⁻¹`, for `q` a left coset of `p.range`
+and `m : M`: invert the decomposition `groupEquivQuotientProdSubgroup` of `N` into left cosets of
+`p.range ≅ M` and elements of it, and then invert the element. -/
+@[to_additive /-- **Negatives of coset representatives are a transversal of the image.** For an
+injective `p : M →+ N`, every element of `N` is uniquely `p m + -q.out`, for `q` a coset of
+`p.range` and `m : M`. -/]
+noncomputable def _root_.MonoidHom.quotientRangeProdEquiv {M N : Type*} [Group M] [Group N]
+    (p : M →* N) (hp : Function.Injective p) : (N ⧸ p.range) × M ≃ N :=
+  (Equiv.prodCongr (Equiv.refl _) ((Equiv.inv M).trans (MonoidHom.ofInjective hp).toEquiv)).trans
+    (groupEquivQuotientProdSubgroup.symm.trans (Equiv.inv N))
+
+/-- The pair of a coset `q` and `m` is the element `p m * q.out⁻¹`. -/
+@[to_additive (attr := simp) /-- The pair of a coset `q` and `m` is the element `p m + -q.out`. -/]
+theorem _root_.MonoidHom.quotientRangeProdEquiv_apply {M N : Type*} [Group M] [Group N]
+    (p : M →* N) (hp : Function.Injective p) (q : N ⧸ p.range) (m : M) :
+    p.quotientRangeProdEquiv hp (q, m) = p m * q.out⁻¹ := by
+  simp [MonoidHom.quotientRangeProdEquiv, MonoidHom.ofInjective_apply]
+
+/-- For an injective `p : M →* N`, the map `(q, m) ↦ p m * q.out⁻¹` from pairs of a left coset of
+`p.range` and an element of `M` is a bijection onto `N`, as a function on a sigma type. -/
+@[to_additive /-- For an injective `p : M →+ N`, the map `(q, m) ↦ p m + -q.out` from pairs of a
+coset of `p.range` and an element of `M` is a bijection onto `N`, as a function on a sigma type. -/]
+theorem _root_.MonoidHom.bijective_mul_out_inv {M N : Type*} [Group M] [Group N] (p : M →* N)
+    (hp : Function.Injective p) :
+    Function.Bijective fun qm : Σ _ : N ⧸ p.range, M ↦ p qm.2 * qm.1.out⁻¹ := by
+  convert ((Equiv.sigmaEquivProd _ _).trans (p.quotientRangeProdEquiv hp)).bijective with ⟨q, m⟩
+  simp
+
 section QuotientTower
 
 variable {G : Type*} [Group G] {U V : Subgroup G} (hVU : V ≤ U)
@@ -153,6 +217,13 @@ expand to quotient maps. -/
 
 end QuotientTower
 
+/-- For `H ≤ K`, the map `G / H → G / K` is surjective: every coset of `K` is the image of a
+coset of `H`. -/
+@[to_additive /-- For `H ≤ K`, the map `G / H → G / K` is surjective. -/]
+theorem quotientMapOfLE_surjective {G : Type*} [Group G] {H K : Subgroup G} (hHK : H ≤ K) :
+    Function.Surjective (quotientMapOfLE hHK) := fun q ↦
+  QuotientGroup.induction_on q fun g ↦ ⟨g, rfl⟩
+
 /-- Each fibre of the map `G / H → G / K`, for `H ≤ K`, has cardinality `[K : H]`.
 No finiteness or normality assumption on either subgroup is needed. -/
 @[to_additive /-- Each fibre of the map `G / H → G / K`, for `H ≤ K`, has cardinality
@@ -170,6 +241,18 @@ theorem card_fiber_quotientMapOfLE {G : Type*} [Group G] {H K : Subgroup G}
     Nat.card_prod, Nat.card_unique, one_mul]
   -- Relative index is the cardinality of the quotient by the subgroup inside `K`.
   rfl
+
+/-- **Summing along the quotient map of a tower.** For `H ≤ K`, a function on `G / K` summed
+along `G / H → G / K` is `[K : H]` times its sum over `G / K`, since each fibre has `[K : H]`
+points (`card_fiber_quotientMapOfLE`). -/
+theorem sum_comp_quotientMapOfLE {G : Type*} [Group G] {H K : Subgroup G} [Fintype (G ⧸ H)]
+    [Fintype (G ⧸ K)] (hHK : H ≤ K) {M : Type*} [AddCommMonoid M] (F : G ⧸ K → M) :
+    ∑ q : G ⧸ H, F (quotientMapOfLE hHK q) = H.relIndex K • ∑ q : G ⧸ K, F q := by
+  classical
+  rw [← Finset.sum_fiberwise Finset.univ (quotientMapOfLE hHK), ← Finset.sum_nsmul]
+  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  rw [Finset.sum_congr rfl fun p hp ↦ by rw [(Finset.mem_filter.mp hp).2], Finset.sum_const,
+    ← card_fiber_quotientMapOfLE hHK q, Nat.card_eq_fintype_card, Fintype.card_subtype]
 
 /-- **Transversals multiply along a tower.** For subgroups `K ≤ H` of `G`, the products
 `p.out * k.out` of the chosen representatives of the cosets `p ∈ G ⧸ H` and
@@ -205,6 +288,28 @@ theorem sum_out_smul_eq_relIndex_nsmul {G : Type*} [Group G] {H K : Subgroup G} 
     rw [hz, mul_smul, mul_smul, hm _ (hKH z.property), hm _ k.out.property]
   simp only [key, Finset.sum_const, Finset.card_univ, Finset.sum_nsmul, relIndex, index_eq_card,
     Nat.card_eq_fintype_card]
+
+/-- **Reindexing a `σ`-twisted sum over right cosets.** For a group endomorphism `σ : G →* G` and
+a subgroup `H ≤ G` fixed pointwise by `σ`, the function `g ↦ f ((σ g)⁻¹ * g)` is constant on
+right cosets of `H`, so summing over `G` gives `Nat.card H` copies of the sum over `G ⧸ H`
+evaluated at the right-coset representatives `q.out⁻¹`. -/
+theorem sum_twisted_eq_card_nsmul {G : Type*} [Group G] [Fintype G] (H : Subgroup G)
+    [Fintype (G ⧸ H)] (σ : G →* G) (hH : ∀ h ∈ H, σ h = h) {M : Type*} [AddCommMonoid M]
+    (f : G → M) :
+    ∑ g : G, f ((σ g)⁻¹ * g) =
+      Nat.card H • ∑ q : G ⧸ H, f ((σ q.out⁻¹)⁻¹ * q.out⁻¹) := by
+  classical
+  let _ : Fintype H := Fintype.ofFinite H
+  let eCoset : (G ⧸ H) × H ≃ G :=
+    (Equiv.prodCongr (Equiv.refl _) (Equiv.inv H)).trans
+      (groupEquivQuotientProdSubgroup.symm.trans (Equiv.inv G))
+  have hinv (q : G ⧸ H) (z : H) :
+      (σ (eCoset (q, z)))⁻¹ * eCoset (q, z) = (σ q.out⁻¹)⁻¹ * q.out⁻¹ := by
+    have he : eCoset (q, z) = (z : G) * q.out⁻¹ := by
+      simp [eCoset, groupEquivQuotientProdSubgroup_symm_apply]
+    rw [he, map_mul, hH _ z.property, mul_inv_rev, mul_assoc, inv_mul_cancel_left]
+  rw [← eCoset.sum_comp, Fintype.sum_prod_type_right]
+  simp only [hinv, Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card]
 
 /-- **An isomorphism carries a transversal to a transversal.** If `e : G ≃* G'` carries `H`
 onto `H'`, then the images under `e` of the chosen representatives of the cosets of `H` represent
@@ -267,6 +372,22 @@ theorem finiteIndex_of_equiv {G β : Type*} [Group G] [Finite β] (H : Subgroup 
   have : Finite (G ⧸ H) := Finite.of_equiv β e.symm
   H.finiteIndex_of_finite_quotient
 
+/-- A subgroup whose coset space admits a surjection from a finite type has finite index. -/
+@[to_additive /-- An additive subgroup whose coset space admits a surjection from a finite type
+has finite index. -/]
+theorem finiteIndex_of_surjective {G β : Type*} [Group G] [Finite β] (H : Subgroup G)
+    {f : β → G ⧸ H} (hf : Function.Surjective f) : H.FiniteIndex :=
+  have : Finite (G ⧸ H) := Finite.of_surjective f hf
+  H.finiteIndex_of_finite_quotient
+
+/-- A surjection from a finite type onto `G ⧸ H` bounds `H.index` by `Nat.card β`. -/
+@[to_additive /-- A surjection from a finite type onto `G ⧸ H` bounds `H.index` by
+`Nat.card β`. -/]
+theorem index_le_of_surjective {G β : Type*} [Group G] [Finite β] (H : Subgroup G)
+    {f : β → G ⧸ H} (hf : Function.Surjective f) : H.index ≤ Nat.card β := by
+  rw [index_eq_card]
+  exact Nat.card_le_card_of_surjective f hf
+
 /-- An enumeration of the left cosets of a subgroup `H` of finite index `n ≠ 0`. -/
 @[to_additive /-- An enumeration of the left cosets of an additive subgroup `H` of finite index
 `n ≠ 0`. -/]
@@ -306,11 +427,129 @@ theorem quotientRightRelEquivQuotientLeftRel_symm_mk (x : G) :
     (quotientRightRelEquivQuotientLeftRel H).symm (x : G ⧸ H) = Quotient.mk'' x⁻¹ :=
   rfl
 
+/-- The inverse of the chosen representative of the right coset matching the left coset `q` under
+the right-to-left-coset equivalence lies in `q`. -/
+@[to_additive (attr := simp) /-- The negative of the chosen representative of the right coset
+matching the left coset `q` under the right-to-left-coset equivalence lies in `q`. -/]
+theorem mk_inv_out_quotientRightRelEquivQuotientLeftRel_symm (q : G ⧸ H) :
+    ((((quotientRightRelEquivQuotientLeftRel H).symm q).out⁻¹ : G) : G ⧸ H) = q := by
+  rw [← quotientRightRelEquivQuotientLeftRel_apply, Equiv.apply_symm_apply]
+
+/-- **Equivariance of the right-to-left-coset equivalence.** The right coset matching the left
+coset `g⁻¹ • q` is the right coset of `t * g`, for `t` the chosen representative of the right
+coset matching `q`. -/
+@[to_additive /-- **Equivariance of the right-to-left-coset equivalence.** The right coset
+matching the left coset `-g +ᵥ q` is the right coset of `t + g`, for `t` the chosen
+representative of the right coset matching `q`. -/]
+theorem quotientRightRelEquivQuotientLeftRel_symm_smul (g : G) (q : G ⧸ H) :
+    (quotientRightRelEquivQuotientLeftRel H).symm (g⁻¹ • q) =
+      Quotient.mk'' (((quotientRightRelEquivQuotientLeftRel H).symm q).out * g) := by
+  rw [Equiv.symm_apply_eq, quotientRightRelEquivQuotientLeftRel_mk, mul_inv_rev, ← smul_eq_mul,
+    ← MulAction.Quotient.smul_coe, mk_inv_out_quotientRightRelEquivQuotientLeftRel_symm]
+
+/-- A function invariant under right multiplication by `H` takes the same value at `g` and at the
+chosen representative of the coset `g H`. -/
+@[to_additive /-- A function invariant under right addition of `H` takes the same value at `g` and
+at the chosen representative of the coset `g + H`. -/]
+theorem apply_out_mk {X : Type*} {f : G → X} (hf : ∀ g, ∀ h ∈ H, f (g * h) = f g) (g : G) :
+    f (g : G ⧸ H).out = f g := by
+  obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul H g
+  rw [hh, hf g h h.property]
+
+/-- A function invariant under left multiplication by `H` takes the same value at `x` and at the
+chosen representative of the right coset `H x`. -/
+@[to_additive /-- A function invariant under left addition of `H` takes the same value at `x` and
+at the chosen representative of the right coset `H + x`. -/]
+theorem apply_out_mk_rightRel {X : Type*} {f : G → X} (hf : ∀ h ∈ H, ∀ x, f (h * x) = f x)
+    (x : G) : f (Quotient.mk'' x : Quotient (rightRel H)).out = f x := by
+  have hxy : rightRel H x (Quotient.mk'' x : Quotient _).out :=
+    Quotient.exact' (Quotient.out_eq' _).symm
+  rw [rightRel_apply] at hxy
+  rw [← hf _ hxy x, inv_mul_cancel_right]
+
+/-- A right-`H`-invariant function takes equal values at elements in the same left coset of `H`. -/
+@[to_additive /-- A right-`H`-invariant function takes equal values at elements in the same left
+coset of `H`. -/]
+theorem apply_eq_apply_of_inv_mul_mem {X : Type*} {f : G → X}
+    (hf : ∀ g, ∀ h ∈ H, f (g * h) = f g) {y z : G} (hyz : y⁻¹ * z ∈ H) : f z = f y := by
+  simpa [mul_inv_cancel_left] using hf y _ hyz
+
+/-- Two cosets in `U ⧸ (H ∩ U)` whose chosen representatives lie in the same left coset of `H`
+in `G` are equal. -/
+@[to_additive /-- Two cosets in `U ⧸ (H ∩ U)` whose chosen representatives lie in the same left
+coset of `H` in `G` are equal. -/]
+theorem eq_of_out_inv_mul_out_mem {U : Subgroup G} {w₁ w₂ : U ⧸ H.subgroupOf U}
+    (h : (w₁.out : G)⁻¹ * (w₂.out : G) ∈ H) : w₁ = w₂ := by
+  rwa [← w₁.out_eq', ← w₂.out_eq', QuotientGroup.eq, Subgroup.mem_subgroupOf]
+
+open scoped Pointwise in
+/-- If `y ∈ U * H`, then `y` lies in `w.out * H` for some coset `w : U ⧸ (H ∩ U)`. -/
+@[to_additive /-- If `y ∈ U + H`, then `y` lies in `w.out + H` for some coset
+`w : U ⧸ (H ∩ U)`. -/]
+theorem exists_out_inv_mul_mem {U : Subgroup G} {y : G} (hy : y ∈ (U : Set G) * H) :
+    ∃ w : U ⧸ H.subgroupOf U, (w.out : G)⁻¹ * y ∈ H := by
+  obtain ⟨u, hu, k, hk, rfl⟩ := Set.mem_mul.mp hy
+  obtain ⟨⟨c, hc⟩, hout⟩ := QuotientGroup.mk_out_eq_mul (H.subgroupOf U) ⟨u, hu⟩
+  refine ⟨(⟨u, hu⟩ : U), ?_⟩
+  have hval : (((⟨u, hu⟩ : U) : U ⧸ H.subgroupOf U).out : G) = u * c :=
+    congrArg Subtype.val hout
+  rw [hval, mul_inv_rev, mul_assoc, inv_mul_cancel_left]
+  exact H.mul_mem (H.inv_mem hc) hk
+
+/-- A left translate `g ↦ f (x⁻¹ g)` of a right `K`-invariant `f` supported on finitely many cosets
+is again supported on finitely many cosets. -/
+theorem finite_support_comp_inv_mul {A : Type*} [Zero A] {K : Subgroup G} {f : G → A}
+    (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g)
+    (hf_fin : (Function.support fun q : G ⧸ K ↦ f q.out).Finite) (x : G) :
+    (Function.support fun q : G ⧸ K ↦ f (x⁻¹ * q.out)).Finite := by
+  have h_value (q : G ⧸ K) : f (x⁻¹ * q.out) = f (x⁻¹ • q).out := by
+    rw [← MulAction.Quotient.mk_smul_out, smul_eq_mul, QuotientGroup.apply_out_mk hf]
+  refine (hf_fin.preimage (MulAction.injective x⁻¹).injOn).subset fun q hq ↦ ?_
+  simpa [h_value] using hq
+
+open scoped Classical in
+/-- If `f` vanishes off the cosets in a finite set `T`, then `f` is the sum over `q ∈ T` of its
+restrictions to the cosets `q`, each written through the representative `q.out`. -/
+@[to_additive /-- If `f` vanishes off the cosets in a finite set `T`, then `f` is the sum over
+`q ∈ T` of its restrictions to the cosets `q`, each written through the representative
+`q.out`. -/]
+theorem sum_ite_out_inv_mul_mem {M : Type*} [AddCommMonoid M] {T : Finset (G ⧸ H)} {f : G → M}
+    (hT : ∀ a, f a ≠ 0 → (a : G ⧸ H) ∈ T) (a : G) :
+    ∑ q ∈ T, (if q.out⁻¹ * a ∈ H then f a else 0) = f a := by
+  have hq (q : G ⧸ H) : q.out⁻¹ * a ∈ H ↔ (a : G ⧸ H) = q := by
+    rw [← QuotientGroup.eq, QuotientGroup.out_eq', eq_comm]
+  simp_rw [hq, Finset.sum_ite_eq]
+  split_ifs with h
+  · rfl
+  · by_contra hne
+    exact h (hT a (Ne.symm hne))
+
 /-- The chosen representative of the translate `g • q` of a left coset `q` lies in the same coset
 as `g` times the chosen representative of `q`. -/
 @[to_additive]
 theorem mk_out_smul (g : G) (q : G ⧸ H) : ((g • q).out : G ⧸ H) = (g * q.out : G) := by
   simp [← smul_eq_mul]
+
+/-- The inverse of a representative `g` of a left coset `q` translates `q` to the base point
+`⟦1⟧`. -/
+@[to_additive /-- The negative of a representative `g` of a left coset `q` translates `q` to the
+base point `⟦0⟧`. -/]
+theorem inv_smul_of_mk_eq {g : G} {q : G ⧸ H} (h : (g : G ⧸ H) = q) :
+    g⁻¹ • q = ((1 : G) : G ⧸ H) := by
+  rw [← h, MulAction.Quotient.smul_coe, smul_eq_mul, inv_mul_cancel]
+
+/-- The inverse of the chosen representative of a left coset `q` translates `q` to the base point
+`⟦1⟧`. -/
+@[to_additive (attr := simp) /-- The negative of the chosen representative of a left coset `q`
+translates `q` to the base point `⟦0⟧`. -/]
+theorem out_inv_smul (q : G ⧸ H) : q.out⁻¹ • q = ((1 : G) : G ⧸ H) :=
+  inv_smul_of_mk_eq (QuotientGroup.out_eq' q)
+
+/-- The orbit map `g ↦ g • ⟦1⟧` of the base point of `G ⧸ H` is the projection `G → G ⧸ H`. -/
+@[to_additive /-- The orbit map `g ↦ g +ᵥ ⟦0⟧` of the base point of `G ⧸ H` is the projection
+`G → G ⧸ H`. -/]
+theorem smul_mk_one_eq_mk : (fun g : G ↦ g • ((1 : G) : G ⧸ H)) = (QuotientGroup.mk : G → G ⧸ H) :=
+  funext fun g ↦ by rw [MulAction.Quotient.smul_coe, smul_eq_mul, mul_one]
 
 /-- For `h ∈ H` and a coset `k ∈ H ⧸ K.subgroupOf H`, the elements `a * (h • k).out` and
 `a * h * k.out` of `G` lie in the same left coset of `K`, for every `a ∈ G`. No inclusion `K ≤ H`
@@ -357,6 +596,42 @@ theorem outCocycle_mul (g h : G) (q : G ⧸ H) :
   ext
   simp [mul_smul, mul_assoc]
 
+section SectionOffset
+
+variable (s : G ⧸ H → G) (hs : ∀ q, (s q : G ⧸ H) = q)
+
+/-- For a section `s` of `G → G ⧸ H`, the element `(s (g H))⁻¹ * g` of `H`, measuring how far `g`
+is from the chosen representative of its coset. -/
+@[to_additive /-- For a section `s` of `G → G ⧸ H`, the element `-s (g + H) + g` of `H`, measuring
+how far `g` is from the chosen representative of its coset. -/]
+def sectionOffset (g : G) : H :=
+  ⟨(s g)⁻¹ * g, QuotientGroup.eq.1 (hs g)⟩
+
+@[to_additive (attr := simp)]
+theorem coe_sectionOffset (g : G) : (sectionOffset s hs g : G) = (s g)⁻¹ * g :=
+  (rfl)
+
+-- Not `@[simp]`: `coe_sectionOffset` already rewrites the left-hand side.
+/-- An element is the representative of its coset times its offset. -/
+@[to_additive /-- An element is the representative of its coset plus its offset. -/]
+theorem mul_sectionOffset (g : G) : s g * (sectionOffset s hs g : G) = g := by
+  simp
+
+/-- The offset of a representative is trivial. -/
+@[to_additive (attr := simp) /-- The offset of a representative is zero. -/]
+theorem sectionOffset_section (q : G ⧸ H) : sectionOffset s hs (s q) = 1 := by
+  ext
+  simp [hs]
+
+/-- Right multiplication by an element of `H` multiplies the offset by it. -/
+@[to_additive /-- Right addition of an element of `H` adds it to the offset. -/]
+theorem sectionOffset_mul (g : G) (h : H) :
+    sectionOffset s hs (g * h) = sectionOffset s hs g * h := by
+  ext
+  simp [QuotientGroup.mk_mul_of_mem g h.property, mul_assoc]
+
+end SectionOffset
+
 section Action
 
 open scoped Pointwise
@@ -392,6 +667,105 @@ theorem pairwise_disjoint_out_smul (hdisj : ∀ g ∉ H, Disjoint (g • V) V) :
   have := (Set.disjoint_smul_set (a := (q'.out : G))).2 (hdisj _ hmem)
   rwa [smul_smul, mul_inv_cancel_left] at this
 
+variable {K : Subgroup G}
+
+/-- For subgroups `K ≤ H`, the left cosets `q.out • K` of `K`, for the chosen representatives of
+`q : H ⧸ K.subgroupOf H`, cover `H`. -/
+@[to_additive /-- For additive subgroups `K ≤ H`, the cosets `q.out +ᵥ K` of `K`, for the chosen
+representatives of `q : H ⧸ K.addSubgroupOf H`, cover `H`. -/]
+theorem iUnion_out_smul_subgroupOf_eq (hKH : K ≤ H) :
+    ⋃ q : H ⧸ K.subgroupOf H, ((q.out : H) : G) • (K : Set G) = H := by
+  refine (iUnion_out_smul_eq (G := H) (V := (K : Set G))
+    fun h hh ↦ smul_coe_set (Subgroup.mem_subgroupOf.mp hh)).trans ?_
+  refine Set.Subset.antisymm (Set.iUnion_subset fun h ↦ ?_) fun x hx ↦
+    Set.mem_iUnion.mpr ⟨⟨x, hx⟩, 1, K.one_mem, by simp [Subgroup.smul_def]⟩
+  rintro _ ⟨k, hk, rfl⟩
+  simpa [Subgroup.smul_def] using H.mul_mem h.property (hKH hk)
+
+/-- For subgroups `K ≤ H`, the left cosets `q.out • K` of `K` for distinct
+`q : H ⧸ K.subgroupOf H` are disjoint. -/
+@[to_additive /-- For additive subgroups `K ≤ H`, the cosets `q.out +ᵥ K` of `K` for distinct
+`q : H ⧸ K.addSubgroupOf H` are disjoint. -/]
+theorem pairwise_disjoint_out_smul_subgroupOf :
+    Pairwise (Function.onFun Disjoint
+      fun q : H ⧸ K.subgroupOf H ↦ ((q.out : H) : G) • (K : Set G)) := by
+  refine pairwise_disjoint_out_smul (G := H) (V := (K : Set G)) fun h hh ↦
+    Set.disjoint_left.mpr ?_
+  rintro _ ⟨k, hk, rfl⟩ hk'
+  refine hh (Subgroup.mem_subgroupOf.mpr ?_)
+  simpa [Subgroup.smul_def] using K.mul_mem hk' (K.inv_mem hk)
+
 end Action
 
+/-- Reindex a `finsum` over `G ⧸ K` along left multiplication by `a : G` when the summand is
+right `K`-invariant. -/
+theorem finsum_mulLeft_eq {G M : Type*} [Group G] [AddCommMonoid M] {K : Subgroup G}
+    (a : G) (F : G → M) (hF : ∀ g : G, ∀ k ∈ K, F (g * k) = F g) :
+    (∑ᶠ q : G ⧸ K, F (a * q.out)) = ∑ᶠ q : G ⧸ K, F q.out := by
+  refine (finsum_congr fun q ↦ ?_).trans (finsum_comp_equiv (MulAction.toPerm a))
+  have hk : (a * q.out)⁻¹ * (a • q).out ∈ K :=
+    QuotientGroup.eq.1 (mk_out_smul a q).symm
+  have heq : (a • q).out = a * q.out * ((a * q.out)⁻¹ * (a • q).out) := by
+    rw [mul_inv_cancel_left]
+  rw [MulAction.toPerm_apply, heq, hF _ _ hk]
+
 end QuotientGroup
+
+namespace Subgroup
+
+/-- If a monoid homomorphism `τ : G →* G` sends every `g⁻¹` into the double coset `K * g * K`,
+then `τ` preserves `K`. -/
+theorem map_mem_iff_of_inv_mem_doubleCoset {G F : Type*} [Group G] {K : Subgroup G}
+    [FunLike F G G] [MonoidHomClass F G G] {τ : F}
+    (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) (g : G) :
+    τ g ∈ K ↔ g ∈ K := by
+  constructor
+  · intro h
+    obtain ⟨a, ha, b, hb, hg⟩ := hτg g
+    have hτinv : τ g⁻¹ ∈ K := by simpa [map_inv] using K.inv_mem h
+    have heq : g = a⁻¹ * τ g⁻¹ * b⁻¹ := by simp [hg, mul_assoc]
+    rw [heq]
+    exact K.mul_mem (K.mul_mem (K.inv_mem ha) hτinv) (K.inv_mem hb)
+  · intro h
+    obtain ⟨a, ha, b, hb, hg⟩ := hτg g⁻¹
+    rw [inv_inv] at hg
+    rw [hg]
+    exact K.mul_mem (K.mul_mem ha (K.inv_mem h)) hb
+
+/-- The equivalence on left cosets `G ⧸ K ≃ G ⧸ K` induced by a group automorphism `τ : G ≃* G`
+sending every `g⁻¹` into the double coset `K * g * K`. -/
+noncomputable def quotientEquivOfInvMemDoubleCoset {G : Type*} [Group G] (K : Subgroup G)
+    (τ : G ≃* G) (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) : G ⧸ K ≃ G ⧸ K :=
+  Equiv.ofBijective _
+    (mk_mulEquiv_out_bijective τ (K.map_mem_iff_of_inv_mem_doubleCoset hτg))
+
+/-- Application formula for `Subgroup.quotientEquivOfInvMemDoubleCoset`. -/
+theorem quotientEquivOfInvMemDoubleCoset_apply {G : Type*} [Group G] (K : Subgroup G)
+    (τ : G ≃* G) (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) (q : G ⧸ K) :
+    K.quotientEquivOfInvMemDoubleCoset τ hτg q = ((τ q.out : G) : G ⧸ K) :=
+  (rfl)
+
+/-- `Subgroup.quotientEquivOfInvMemDoubleCoset` sends the coset of `g` to the coset of `τ g`. -/
+@[simp] theorem quotientEquivOfInvMemDoubleCoset_mk {G : Type*} [Group G] (K : Subgroup G)
+    (τ : G ≃* G) (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) (g : G) :
+    K.quotientEquivOfInvMemDoubleCoset τ hτg (g : G ⧸ K) = ((τ g : G) : G ⧸ K) := by
+  rw [quotientEquivOfInvMemDoubleCoset_apply, QuotientGroup.eq, ← map_inv, ← map_mul,
+    K.map_mem_iff_of_inv_mem_doubleCoset hτg, ← QuotientGroup.eq, QuotientGroup.out_eq']
+
+/-- The inverse of `Subgroup.quotientEquivOfInvMemDoubleCoset` sends the coset of `g` to the coset
+of `τ.symm g`. -/
+@[simp] theorem quotientEquivOfInvMemDoubleCoset_symm_mk {G : Type*} [Group G] (K : Subgroup G)
+    (τ : G ≃* G) (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) (g : G) :
+    (K.quotientEquivOfInvMemDoubleCoset τ hτg).symm (g : G ⧸ K) = ((τ.symm g : G) : G ⧸ K) := by
+  apply (K.quotientEquivOfInvMemDoubleCoset τ hτg).injective
+  simp
+
+/-- The chosen representative of `K.quotientEquivOfInvMemDoubleCoset τ hτg q` differs from
+`τ q.out` on the right by an element of `K`. -/
+theorem out_quotientEquivOfInvMemDoubleCoset_eq_mul {G : Type*} [Group G] (K : Subgroup G)
+    (τ : G ≃* G) (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) (q : G ⧸ K) :
+    ∃ k ∈ K, (K.quotientEquivOfInvMemDoubleCoset τ hτg q).out = τ q.out * k := by
+  obtain ⟨⟨k, hk⟩, hq⟩ := QuotientGroup.mk_out_eq_mul K (τ q.out)
+  exact ⟨k, hk, by rw [quotientEquivOfInvMemDoubleCoset_apply]; exact hq⟩
+
+end Subgroup
